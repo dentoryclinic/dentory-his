@@ -625,6 +625,11 @@ function searchRes(q){
   if(!L.length)return '<p class="mut">ไม่พบ — ลงทะเบียนใหม่ด้านบน</p>';
   return L.map(resRow).join('');
 }
+const idParse=d=>{const th=String(d.th||'').split('#'),pre=(th[0]||'').trim(),fn=(th[1]||'').trim(),mn=(th[2]||'').trim(),ln=(th[3]||'').trim();
+  const name=(pre+fn+(mn?' '+mn:'')+(ln?' '+ln:'')).trim(),b=String(d.dob||''),y=+b.slice(0,4)-543,mo=b.slice(4,6),dd=b.slice(6,8);
+  const dob=/^\d{8}$/.test(b)&&y>1850?`${y}-${mo==='00'?'01':mo}-${dd==='00'?'01':dd}`:'';
+  const addr=String(d.addr||'').split('#').map(z=>z.trim()).filter(Boolean).join(' '),ex=String(d.expire||'');
+  return {cid:String(d.cid||'').replace(/\D/g,''),name,dob,addr,sex:d.sex==='1'?'ชาย':d.sex==='2'?'หญิง':'',exp:/^\d{8}$/.test(ex)&&ex!=='99999999'?`${+ex.slice(0,4)-543}-${ex.slice(4,6)}-${ex.slice(6,8)}`:''}};
 const phN=v=>String(v||'').replace(/\D/g,'');
 const phHit=v=>{const d=phN(v);return d.length>=9?S.pts.filter(p=>phN(p.ph)===d):[]};
 function phMsg(v){const L=phHit(v);return L.length?`<div class="alert" style="margin-top:8px"><b>เบอร์นี้เป็นคนไข้เก่า${L.length>1?' ('+L.length+' คน)':''}</b> — ไม่ต้องลงทะเบียนใหม่ กดเข้าคิวได้เลย</div>${L.map(resRow).join('')}`:''}
@@ -1587,7 +1592,14 @@ app.addEventListener('click',e=>{
   else if(a==='tooth'){const t=+b.dataset.t,i=S.teeth.indexOf(t),z=e.target.closest('[data-sf]');
     if(z){if(i<0)S.teeth.push(t);const f=z.dataset.sf,k=S.f.sf.indexOf(f);if(k<0)S.f.sf.push(f);else S.f.sf.splice(k,1);S.f.sf.sort((p1,p2)=>(S.f.sf.includes('M')?'MODBL':'DOMBL').indexOf(p1)-(S.f.sf.includes('M')?'MODBL':'DOMBL').indexOf(p2))}
     else{if(i<0)S.teeth.push(t);else S.teeth.splice(i,1)}render()}
-  else if(a==='idcard'){document.getElementById('idmsg').textContent='ต้องต่อเครื่องอ่านบัตรและติดตั้งโปรแกรมเชื่อมต่อบนคอมเคาน์เตอร์ ทำได้หลังขึ้นเซิร์ฟเวอร์ — ตอนนี้กรอกเองไปก่อน'}
+  else if(a==='idcard'){const m=document.getElementById('idmsg');m.textContent='กำลังอ่านบัตร… อย่าเพิ่งถอดบัตร';b.disabled=true;
+    fetch('http://localhost:8189/read',{cache:'no-store'}).then(r=>r.json()).then(d=>{b.disabled=false;if(!d.ok){m.textContent=d.error||'อ่านบัตรไม่ได้';return}
+      const p=idParse(d),set=(id,v)=>{const el=document.getElementById(id);if(el&&v)el.value=v};
+      const old=S.pts.find(z=>p.cid&&String(z.cid||'').replace(/\D/g,'')===p.cid)||S.pts.find(z=>z.b&&z.b===p.dob&&String(z.n||'').replace(/\s/g,'')===p.name.replace(/\s/g,''));
+      if(old){m.textContent='';if(p.cid&&!old.cid){old.cid=p.cid;if(!old.addr)old.addr=p.addr;save()}document.getElementById('rpm').innerHTML=`<div class="alert" style="margin-top:8px"><b>บัตรนี้เป็นคนไข้เก่า</b> — ไม่ต้องลงทะเบียนใหม่ กดเข้าคิวได้เลย</div>${resRow(old)}`;return}
+      set('rn',p.name);set('rb',p.dob);set('rcid',p.cid);set('raddr',p.addr);if(p.sex)document.getElementById('rg').value=p.sex;
+      m.textContent='อ่านบัตรแล้ว ✓ ตรวจชื่อ แล้วกรอกเบอร์โทรต่อ'+(p.exp&&p.exp<ds(0)?' · ⚠ บัตรหมดอายุแล้ว':'');document.getElementById('rp').focus()})
+    .catch(()=>{b.disabled=false;m.textContent='ต่อโปรแกรมอ่านบัตรไม่ได้ — ใช้ได้เฉพาะคอมที่ติดตั้งโปรแกรม "Dentory อ่านบัตร" · ถ้า Chrome ถามสิทธิ์เข้าถึงแอปหรืออุปกรณ์ในเครื่อง ให้กด อนุญาต แล้วกดอ่านบัตรอีกครั้ง'})}
   else if(a==='cd'){const n=+b.dataset.n;S.cd=n?addD(S.cd||ds(0),n):ds(0);S.af=null;render()}
   else if(a==='cdd'){S.cd=b.dataset.d;S.af=null;render()}
   else if(a==='apnew'){S.af={d:S.cd||ds(0),tm:'14:00',dur:30,doc:DOCS[0],hn:'',w:''};render()}
