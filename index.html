@@ -1400,6 +1400,29 @@ async function daySumPrint(d){const z=daySum(d),f2=n=>(+n||0).toLocaleString('th
 <p>ยอดค้างชำระรวมทั้งหมดของคลินิก ณ ตอนพิมพ์: <b>${f2(z.outstanding)}</b> บาท</p>
 <div class="sg"><div>ผู้สรุปยอด</div><div>ผู้ตรวจสอบ</div></div></body></html>`;
   try{const bl=new Blob([html],{type:'text/html'});if(DLS)await DLS.save({filename:'daysum-'+d+'.html',data:bl});else{const w=window.open(URL.createObjectURL(bl),'_blank');if(!w)throw 0}log('พิมพ์สรุปยอด',d,'')}catch(e){console.warn('daysum',e);S.ai.err='เปิดสรุปยอดไม่ได้ ลองใหม่';render()}}
+const rpRange=()=>{const t=ds(0);return {f:S.rpF||t.slice(0,8)+'01',t:S.rpT||t}};
+function rangeSum(f,t){const V0=S.v.filter(x=>x.st==='เสร็จ'&&x.d>=f&&x.d<=t),L=(S.ledger||[]).filter(l=>l.d>=f&&l.d<=t);
+  const byPay={},byDoc={},byDay={};L.forEach(l=>{const m=l.pay||'เงินสด';byPay[m]=(byPay[m]||0)+(+l.amt||0);(byDay[l.d]=byDay[l.d]||{n:0,s:0,r:0}).r+=+l.amt||0});
+  V0.forEach(x=>{const o=byDoc[x.doc]=byDoc[x.doc]||{n:0,v:0};o.n++;o.v+=net(x);const dd=byDay[x.d]=byDay[x.d]||{n:0,s:0,r:0};dd.n++;dd.s+=net(x)});
+  return {f,t,V0,L,byPay,byDoc,byDay,sales:V0.reduce((a,x)=>a+net(x),0),disc:V0.reduce((a,x)=>a+(+x.disc||0),0),recv:L.reduce((a,l)=>a+(+l.amt||0),0),dep:L.filter(l=>l.kind==='deposit').reduce((a,l)=>a+(+l.amt||0),0),debtIn:L.filter(l=>l.kind==='debt').reduce((a,l)=>a+(+l.amt||0),0),dueNew:V0.reduce((a,x)=>a+(+x.due||0),0)}}
+function courseSum(f,t){const C=S.courses||[],made=C.filter(c=>c.made>=f&&c.made<=t),paid=[];C.forEach(c=>c.inst.forEach((q,i)=>{if(q.p&&q.d>=f&&q.d<=t)paid.push({c,q,i})}));
+  const byT={};const T=k=>byT[k]=byT[k]||{sold:0,val:0,ni:0,ai:0};made.forEach(c=>{const o=T(c.t);o.sold++;o.val+=c.inst.reduce((a,q)=>a+(+q.a||0),0)});paid.forEach(({c,q})=>{const o=T(c.t);o.ni++;o.ai+=+q.a||0});
+  const act=C.filter(c=>c.st==='active'),left=act.reduce((a,c)=>a+c.inst.filter(q=>!q.p).reduce((b,q)=>b+(+q.a||0),0),0);
+  return {made,paid,byT,act,left,paidAmt:paid.reduce((a,z)=>a+(+z.q.a||0),0)}}
+const csvCell=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+function csvSave(rows,name){const t='\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n');saveFile(new Blob([t],{type:'text/csv;charset=utf-8'}),name);log('ส่งออกรายงาน',name,'')}
+function rpCard(){const {f,t}=rpRange(),z=rangeSum(f,t),cz=courseSum(f,t),B=n=>baht(Math.round(n)),days=Object.entries(z.byDay).sort((a,b)=>a[0]<b[0]?-1:1);
+  const pre=(l,a,b)=>`<button type="button" data-act="rppre" data-f="${a}" data-t="${b}" class="${f===a&&t===b?'on':''}">${l}</button>`,t0=ds(0),m0=t0.slice(0,8)+'01',pm=addD(m0,-1),pm0=pm.slice(0,8)+'01';
+  return `<div class="card rp"><div class="chd"><h2 style="margin:0">รายงานยอดรับชำระ · การขายคอร์ส</h2></div>
+   <div class="row" style="gap:8px;flex-wrap:wrap;margin:10px 0"><label class="mut" for="rpf">ตั้งแต่</label><input type="date" id="rpf" value="${f}" max="${t0}" style="max-width:170px"><label class="mut" for="rpt">ถึง</label><input type="date" id="rpt" value="${t}" max="${t0}" style="max-width:170px">
+    <div class="seg">${pre('เดือนนี้',m0,t0)}${pre('เดือนที่แล้ว',pm0,pm)}${pre('7 วัน',addD(t0,-6),t0)}${pre('ปีนี้',t0.slice(0,4)+'-01-01',t0)}</div></div>
+   <div class="dsk" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div><span class="mut">ยอดขาย</span><b>${B(z.sales)}</b><small class="mut">${z.V0.length} ใบเสร็จ${z.disc?' · ส่วนลด '+B(z.disc):''}</small></div><div><span class="mut">รับเงินจริง</span><b>${B(z.recv)}</b><small class="mut">${Object.entries(z.byPay).map(([m,v])=>esc(m)+' '+B(v)).join(' · ')||'-'}</small></div><div><span class="mut">มัดจำ / รับยอดค้าง</span><b>${B(z.dep+z.debtIn)}</b><small class="mut">มัดจำ ${B(z.dep)} · ยอดค้าง ${B(z.debtIn)}</small></div><div><span class="mut">ค้างชำระเกิดใหม่</span><b>${B(z.dueNew)}</b></div></div>
+   <h3 style="margin:16px 0 6px">ตามแพทย์</h3><div class="scroll"><table class="stack"><thead><tr><th>แพทย์</th><th class="num">ใบเสร็จ</th><th class="num">ยอดขาย</th></tr></thead><tbody>${Object.entries(z.byDoc).map(([k,o])=>`<tr><td>${esc(k)}</td><td class="num">${o.n}</td><td class="num">${B(o.v)}</td></tr>`).join('')||'<tr><td colspan="3" class="mut">ไม่มีรายการ</td></tr>'}</tbody></table></div>
+   <h3 style="margin:16px 0 6px">รายวัน</h3><div class="scroll" style="max-height:280px;overflow:auto"><table class="stack"><thead><tr><th>วันที่</th><th class="num">ใบเสร็จ</th><th class="num">ยอดขาย</th><th class="num">รับจริง</th></tr></thead><tbody>${days.map(([d,o])=>`<tr><td>${thd(d)}</td><td class="num">${o.n}</td><td class="num">${B(o.s)}</td><td class="num">${B(o.r)}</td></tr>`).join('')||'<tr><td colspan="4" class="mut">ไม่มีรายการ</td></tr>'}</tbody></table></div>
+   <h3 style="margin:16px 0 6px">การขายคอร์ส</h3><div class="dsk" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))"><div><span class="mut">คอร์สขายใหม่</span><b>${cz.made.length} คอร์ส</b><small class="mut">มูลค่ารวม ${B(cz.made.reduce((a,c)=>a+c.inst.reduce((b,q)=>b+(+q.a||0),0),0))}</small></div><div><span class="mut">รับค่างวดคอร์ส</span><b>${B(cz.paidAmt)}</b><small class="mut">${cz.paid.length} งวด</small></div><div><span class="mut">คอร์สที่ยังผ่อนอยู่</span><b>${cz.act.length} คอร์ส</b><small class="mut">ยอดงวดที่ยังไม่ชำระ ${B(cz.left)}</small></div></div>
+   <div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>คอร์ส</th><th class="num">ขายใหม่</th><th class="num">มูลค่าที่ขาย</th><th class="num">งวดที่รับ</th><th class="num">ยอดรับงวด</th></tr></thead><tbody>${Object.entries(z&&cz.byT).map(([k,o])=>`<tr><td>${esc(k)}</td><td class="num">${o.sold}</td><td class="num">${B(o.val)}</td><td class="num">${o.ni}</td><td class="num">${B(o.ai)}</td></tr>`).join('')||'<tr><td colspan="5" class="mut">ไม่มีการขายหรือรับงวดคอร์สในช่วงนี้</td></tr>'}</tbody></table></div>
+   <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" class="pri" data-act="rpcsv">ส่งออก Excel: ใบเสร็จ</button><button type="button" data-act="rpcsvd">ส่งออก Excel: รายวัน</button><button type="button" data-act="rpcsvc">ส่งออก Excel: คอร์ส</button></div>
+   <p class="mut" style="margin:8px 0 0;font-size:13px">ไฟล์ .csv เปิดด้วย Excel หรือ Google Sheets ได้ ภาษาไทยไม่เพี้ยน</p></div>`}
 function daySumCard(){const d=S.sumD||ds(0),z=daySum(d);
   return `<div class="card dsum"><div class="chd"><h2 style="margin:0">สรุปยอดรายรับ</h2><input type="date" id="sumd" value="${d}" max="${ds(0)}" aria-label="วันที่สรุปยอด" style="max-width:170px"></div>
    <div class="dsk"><div><span class="mut">ยอดขาย</span><b>${baht(Math.round(z.sales))}</b><small class="mut">${z.V0.length} คน</small></div><div><span class="mut">รับเงินจริง</span><b>${baht(Math.round(z.recv))}</b><small class="mut">${Object.entries(z.byPay).map(([m,v])=>esc(m)+' '+baht(Math.round(v))).join(' · ')||'-'}</small></div></div>
@@ -1471,6 +1494,7 @@ function vReport(){
   return `<h2 style="font-size:clamp(22px,3.2vw,30px)">วันนี้ยอดขาย ${baht(tot)} จาก ${td.length} คน</h2>
   <div class="kpi"><div class="card"><span class="mut">ยอดขายวันนี้</span><b>${baht(tot)}</b></div><div class="card"><span class="mut">รับเงินจริงวันนี้</span><b>${baht(S.ledger.filter(l=>l.d===ds(0)).reduce((a,l)=>a+ +l.amt,0))}</b></div><div class="card"><span class="mut">ยอด 7 วัน</span><b>${baht(wkT)}</b></div><div class="card"><span class="mut">ค้างชำระรวม</span><b>${baht(S.v.reduce((a,x)=>a+(+x.due||0),0))}</b></div></div>
   <div style="margin:0 0 16px">${daySumCard()}</div>
+  <div style="margin:0 0 16px">${rpCard()}</div>
   <div class="c3" style="margin-top:0">
     <div class="card bars"><h3>ยอดรับ 7 วันล่าสุด</h3>${days.map(d=>bar(d.d===ds(0)?'วันนี้':thd(d.d),d.v,mx)).join('')}
       <h3 style="margin-top:18px">หัตถการ 7 วัน</h3>${procs.slice(0,8).map(([c,v])=>bar(esc(pr(c).n.split(' ').slice(0,2).join(' ')),v,pm)).join('')}</div>
@@ -1726,6 +1750,10 @@ app.addEventListener('click',e=>{
   else if(a==='orcol'){const y=V(+b.dataset.id);if(y){y.or=y.or||{};const L=y.or.cols=y.or.cols||[],k=b.dataset.k,i=L.indexOf(k);if(i>=0)L.splice(i,1);else L.push(k);save();const sy=scrollY;render();scrollTo(0,sy)}}
   else if(a==='orrel'){const x0=V(S.sel)||{},p0=P(S.ro||x0.hn);if(p0){const A=oaOf(p0),k=b.dataset.k;A[k]=A[k]===b.dataset.v?'':b.dataset.v;log('แก้ความสัมพันธ์ฟันจัดฟัน',k+' '+(A[k]||'-'),p0.hn);const y=scrollY;render();scrollTo(0,y)}}
   else if(a==='orpop'){S.orPop=1;render()}
+  else if(a==='rppre'){S.rpF=b.dataset.f;S.rpT=b.dataset.t;const y=scrollY;render();scrollTo(0,y)}
+  else if(a==='rpcsv'){const {f,t}=rpRange(),z=rangeSum(f,t);csvSave([['วันที่','เลขที่ใบเสร็จ','HN','คนไข้','แพทย์','รายการ','ยอดก่อนส่วนลด','ส่วนลด','ยอดสุทธิ','หักมัดจำ','ค้างชำระ','รับเงิน','ช่องทาง'],...z.V0.slice().sort((a,b)=>(a.d+(a.rc||''))<(b.d+(b.rc||''))?-1:1).map(x=>[x.d,x.rc||'',x.hn,P(x.hn).n||'',x.doc,x.items.map(i=>i.nm||pr(i.c).n).join(' / '),sum(x),+x.disc||0,net(x),+x.depUsed||0,+x.due||0,x.got!=null?x.got:net(x),x.pay||'']),...z.L.filter(l=>l.kind!=='visit').map(l=>[l.d,l.rc||'',l.hn,P(l.hn).n||'','',l.kind==='deposit'?'รับมัดจำ':'รับชำระยอดค้าง','','','','','',+l.amt||0,l.pay||''])],'dentory-receipts-'+f+'_'+t+'.csv')}
+  else if(a==='rpcsvd'){const {f,t}=rpRange(),z=rangeSum(f,t);csvSave([['วันที่','ใบเสร็จ','ยอดขาย','รับเงินจริง'],...Object.entries(z.byDay).sort((a,b)=>a[0]<b[0]?-1:1).map(([d,o])=>[d,o.n,o.s,o.r]),['รวม',z.V0.length,z.sales,z.recv]],'dentory-daily-'+f+'_'+t+'.csv')}
+  else if(a==='rpcsvc'){const {f,t}=rpRange(),cz=courseSum(f,t);csvSave([['ประเภท','วันที่','HN','คนไข้','คอร์ส','งวด','ยอด','เลขที่ใบเสร็จ'],...cz.made.map(c=>['ขายใหม่',c.made,c.hn,P(c.hn).n||'',c.t,c.inst.length+' งวด',c.inst.reduce((a,q)=>a+(+q.a||0),0),'']),...cz.paid.map(({c,q})=>['รับงวด',q.d,c.hn,P(c.hn).n||'',c.t,q.l,+q.a||0,q.rc||''])],'dentory-courses-'+f+'_'+t+'.csv')}
   else if(a==='dsprint'){daySumPrint(S.sumD||ds(0))}
   else if(a==='dscopy'){const t=daySumText(S.sumD||ds(0)),m=document.getElementById('summsg');(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{if(m)m.textContent='คัดลอกแล้ว ✓ ไปวางในกลุ่ม LINE ได้เลย'}).catch(()=>{if(m)m.textContent='คัดลอกอัตโนมัติไม่ได้ กดค้างเพื่อคัดลอกข้อความด้านล่าง';const pre=document.createElement('pre');pre.className='sumtxt';pre.textContent=t;b.closest('.card').appendChild(pre)})}
   else if(a==='backup'){backupNow()}
@@ -1833,6 +1861,7 @@ app.addEventListener('input',e=>{if(e.target.id==='tpr'){S.f.p=e.target.value;co
   else if(t.id==='got'){V(S.bsel).gotIn=t.value;updBill();save()}
   else if(t.dataset.xf){S[t.dataset.xf]=+t.value;const im=document.getElementById('xvimg');if(im)im.style.filter=`brightness(${S.xb||100}%) contrast(${S.xc||100}%) ${S.xi?'invert(1)':''}`;save()}
   else if(t.id==='chin'){S.chd=t.value}
+  else if(t.id==='rpf'||t.id==='rpt'){if(t.id==='rpf')S.rpF=t.value;else S.rpT=t.value;const r=rpRange();if(r.f>r.t){if(t.id==='rpf')S.rpT=r.f;else S.rpF=r.t}const y=scrollY;render();scrollTo(0,y)}
   else if(t.id==='sumd'){S.sumD=t.value||ds(0);const y=scrollY;render();scrollTo(0,y)}
   else if(t.id==='rcid'){const w=document.getElementById('rcidw');if(w)w.textContent=idWarn(t.value)&&t.value.replace(/\D/g,'').length>=13?'⚠ '+idWarn(t.value):''}
   else if(t.id==='stkurl'){STK().url=t.value.trim();save()}
