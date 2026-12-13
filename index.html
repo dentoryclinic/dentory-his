@@ -371,6 +371,7 @@ span.rlc{cursor:default;width:96px}
 .gs{position:relative;flex:1 1 260px;max-width:460px;margin:0 8px}.gs[hidden]{display:none}.gs svg{position:absolute;left:12px;top:50%;width:18px;height:18px;transform:translateY(-50%);fill:none;stroke:var(--mut,#888);stroke-width:2;pointer-events:none}.gs input{width:100%;padding-left:38px;min-height:42px;border-radius:999px;font-size:16px}.gres{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;background:var(--card,#fff);border:1px solid #e3dcf3;border-radius:14px;box-shadow:0 12px 32px rgba(52,59,89,.16);padding:6px;max-height:60vh;overflow:auto}.gi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:none;cursor:pointer;min-height:44px}.gi.on,.gi:hover{background:#EDE9F7}.gi .tag{margin-top:4px}@media(max-width:700px){.gs{order:3;flex-basis:100%;max-width:none;margin:4px 0 0}}
 .idw{display:block;margin-top:4px;color:#b42318;font-size:13px}
 .dsk{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}.dsk>div{display:flex;flex-direction:column;gap:2px;background:#f6f4fc;border-radius:12px;padding:10px 12px}.dsk b{font-size:24px}.sumtxt{white-space:pre-wrap;background:#f6f4fc;padding:10px;border-radius:10px;font:inherit;margin-top:8px;user-select:all}
+#nmic.on{background:#b42318;color:#fff;border-color:#b42318}#nmich{font-size:13px;max-width:100%}
 .chn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;padding:6px 10px;border-radius:10px;background:#EDE9F7}.chn.full{background:#fde8e8;color:#b42318;font-weight:600}.chn button{min-height:32px;padding:2px 10px;font-size:13px}
 .orc{margin-top:12px;border-color:#d9c3ea}.orgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
 @media(max-width:900px){.ohd{grid-template-columns:1fr}.ohd>div{border-right:0;border-bottom:1.5px solid #c9a3d9}.obody{grid-template-columns:1fr}}
@@ -1016,9 +1017,9 @@ function vChart2(x,open){
         <div class="memos"><span class="mut">Quick Memo</span>${S.memos.map((m,k)=>`<button type="button" class="mchip" data-act="memo" data-k="${k}">${esc(m.t)}</button>`).join('')}<button type="button" class="mlink" data-act="memonew">${S.memoNew?'ปิด':'+ เก็บบันทึกนี้เป็น Memo'}</button>${S.memos.length?`<button type="button" class="mlink" data-act="memoman">${S.memoMan?'เสร็จ':'จัดการ'}</button>`:''}</div>
         ${S.memoNew?`<div class="sub row" style="flex-wrap:wrap;margin:0 0 12px"><input id="memot" placeholder="ชื่อ Memo เช่น อุดฟันกรามล่าง" style="flex:1 1 200px"><button class="pri" type="button" data-act="memosave">บันทึก</button><span class="mut" style="flex-basis:100%">เก็บข้อความ S O A P ที่อยู่ในช่องตอนนี้ไว้ใช้ซ้ำ</span></div>`:''}
         ${S.memoMan?`<div class="sub" style="margin:0 0 12px">${S.memos.map((m,k)=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${esc(m.t)} <span class="mut">${OPDK.filter(f=>m[f]).map(f=>OPDB[f]).join(' ')}</span></span><button type="button" data-act="memodel" data-k="${k}" style="min-height:36px">ลบ</button></div>`).join('')}</div>`:''}
-        <label class="l" for="note">โน้ตสั้นของหมอ (พิมพ์หรือกดพูด) — ให้ AI เรียบเรียงลงช่อง CC · E/O · I/O · Dx · N/V</label>
-        <textarea id="note" rows="2" placeholder="เช่น ปวด 46 เวลาเคี้ยว 3 วัน เคาะเจ็บ xray ผุลึกถึงโพรงประสาท วางแผน RCT">${esc(S.ai.note[x.id]||'')}</textarea>
-        <div class="row" style="flex-wrap:wrap;margin:8px 0 14px">${DI?`<button type="button" id="mic" data-act="mic">${listening?'หยุดฟัง':'พูดโน้ต'}</button>`:''}${AI?`<button type="button" class="aib" data-act="soap" ${S.ai.busy['s'+x.id]?'disabled':''}>${S.ai.busy['s'+x.id]?'AI กำลังร่าง…':'AI ร่างบันทึก + หัตถการ'}</button>`:(CLOUD?'':'<span class="mut">AI ใช้ได้เมื่อเปิดหน้านี้ใน Claude</span>')}</div>
+        ${AI||DI?`<label class="l" for="note">โน้ตสั้นของหมอ (พิมพ์หรือกดพูด) — ให้ AI เรียบเรียงลงช่อง CC · E/O · I/O · Dx · N/V</label>
+        <textarea id="note" rows="2" placeholder="เช่น ปวด 46 เวลาเคี้ยว 3 วัน เคาะเจ็บ xray ผุลึกถึงโพรงประสาท วางแผน RCT">${esc(S.ai.note[x.id]||'')}</textarea>`:''}
+        <div class="row" style="flex-wrap:wrap;margin:8px 0 14px">${DI?`<button type="button" id="mic" data-act="mic">${listening?'หยุดฟัง':'พูดโน้ต'}</button>`:NSR?`<button type="button" id="nmic" class="${nListen?'on':''}" data-act="nmic">${nListen?'■ หยุดฟัง':'🎤 พูดแทนพิมพ์'}</button><span id="nmich" class="mut">${nListen?'กำลังฟัง… พูดได้เลย':'แตะช่องที่จะกรอกก่อน แล้วกดพูด'}</span>`:''}${AI?`<button type="button" class="aib" data-act="soap" ${S.ai.busy['s'+x.id]?'disabled':''}>${S.ai.busy['s'+x.id]?'AI กำลังร่าง…':'AI ร่างบันทึก + หัตถการ'}</button>`:(CLOUD?'':'<span class="mut">AI ใช้ได้เมื่อเปิดหน้านี้ใน Claude</span>')}</div>
         ${(S.ai.sug[x.id]||[]).length?`<div style="margin-bottom:14px"><h3 style="margin:0 0 4px">หัตถการที่ AI เสนอ — หมอตรวจก่อนกดเพิ่ม</h3>${S.ai.sug[x.id].map((g,k)=>`<div class="sug"><div>${esc(pr(g.c).n)}${g.teeth.length?` <span class="tag">#${g.teeth.join(' #')}</span>`:''}<br><span class="mut">${esc(g.why)}</span></div><button data-act="sug" data-k="${k}">เพิ่ม</button></div>`).join('')}</div>`:''}
         <div class="soap">
         ${OPDF.map(([k,b,l])=>(k==='P'?`<div class="txc txin"><h3 id="sec-tx">บันทึกหัตถการ</h3>
@@ -1764,6 +1765,7 @@ app.addEventListener('click',e=>{
   else if(a==='orcol'){const y=V(+b.dataset.id);if(y){y.or=y.or||{};const L=y.or.cols=y.or.cols||[],k=b.dataset.k,i=L.indexOf(k);if(i>=0)L.splice(i,1);else L.push(k);save();const sy=scrollY;render();scrollTo(0,sy)}}
   else if(a==='orrel'){const x0=V(S.sel)||{},p0=P(S.ro||x0.hn);if(p0){const A=oaOf(p0),k=b.dataset.k;A[k]=A[k]===b.dataset.v?'':b.dataset.v;log('แก้ความสัมพันธ์ฟันจัดฟัน',k+' '+(A[k]||'-'),p0.hn);const y=scrollY;render();scrollTo(0,y)}}
   else if(a==='orpop'){S.orPop=1;render()}
+  else if(a==='nmic'){nMic()}
   else if(a==='rppre'){S.rpF=b.dataset.f;S.rpT=b.dataset.t;const y=scrollY;render();scrollTo(0,y)}
   else if(a==='rpcsv'){const {f,t}=rpRange(),z=rangeSum(f,t);csvSave([['วันที่','เลขที่ใบเสร็จ','HN','คนไข้','แพทย์','รายการ','ยอดก่อนส่วนลด','ส่วนลด','ยอดสุทธิ','หักมัดจำ','ค้างชำระ','รับเงิน','ช่องทาง'],...z.V0.slice().sort((a,b)=>(a.d+(a.rc||''))<(b.d+(b.rc||''))?-1:1).map(x=>[x.d,x.rc||'',x.hn,P(x.hn).n||'',x.doc,x.items.map(i=>i.nm||pr(i.c).n).join(' / '),sum(x),+x.disc||0,net(x),+x.depUsed||0,+x.due||0,x.got!=null?x.got:net(x),x.pay||'']),...z.L.filter(l=>l.kind!=='visit').map(l=>[l.d,l.rc||'',l.hn,P(l.hn).n||'','',l.kind==='deposit'?'รับมัดจำ':'รับชำระยอดค้าง','','','','','',+l.amt||0,l.pay||''])],'dentory-receipts-'+f+'_'+t+'.csv')}
   else if(a==='rpcsvd'){const {f,t}=rpRange(),z=rangeSum(f,t);csvSave([['วันที่','ใบเสร็จ','ยอดขาย','รับเงินจริง'],...Object.entries(z.byDay).sort((a,b)=>a[0]<b[0]?-1:1).map(([d,o])=>[d,o.n,o.s,o.r]),['รวม',z.V0.length,z.sales,z.recv]],'dentory-daily-'+f+'_'+t+'.csv')}
@@ -2079,6 +2081,21 @@ if(CLOUD){try{const r=JSON.parse(localStorage.getItem('dentory-role')||'null');i
   if(SESS&&ME()){cMsg('กำลังโหลด…');cPull(true).then(()=>{render();cMsg('☁ เชื่อมต่อแล้ว')}).catch(e=>{cMsg('⚠ ออฟไลน์ ใช้ข้อมูลในเครื่อง');console.warn(e)})}
   setInterval(cPoll,8000);window.addEventListener('beforeunload',()=>{if(CPEND)cFlush()})}
 
+// ===== พูดแทนพิมพ์ (Web Speech ของเบราว์เซอร์) =====
+var NSR=window.SpeechRecognition||window.webkitSpeechRecognition,nListen=false,nRec=null,nField='';
+document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.id&&t.id!=='gq'&&app.contains(t)&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&/^(text|search)?$/.test(t.getAttribute('type')||''))))nField=t.id},true);
+function nMicUi(msg){const b=document.getElementById('nmic'),h=document.getElementById('nmich');if(b){b.textContent=nListen?'■ หยุดฟัง':'🎤 พูดแทนพิมพ์';b.classList.toggle('on',nListen)}if(h&&msg!=null)h.textContent=msg}
+function nInsert(text){const el=nField&&document.getElementById(nField);if(!el)return false;const v=el.value,st=el.selectionStart!=null&&document.activeElement===el?el.selectionStart:v.length,en=el.selectionEnd!=null&&document.activeElement===el?el.selectionEnd:v.length;
+  const pre=v.slice(0,st),add=(pre&&!/\s$/.test(pre)?' ':'')+text.trim();el.value=pre+add+v.slice(en);try{el.setSelectionRange(st+add.length,st+add.length)}catch(e){}
+  el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));return true}
+function nMic(){if(!NSR)return;if(nListen&&nRec){nRec.stop();return}
+  if(!nField||!document.getElementById(nField)){nMicUi('แตะช่องที่จะกรอกก่อน (เช่น E/O หรือ I/O) แล้วกดพูดอีกครั้ง');return}
+  nRec=new NSR();nRec.lang='th-TH';nRec.continuous=true;nRec.interimResults=true;
+  nRec.onresult=e=>{let fin='',mid='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else mid+=r[0].transcript}
+    if(fin){if(!nInsert(fin))nMicUi('ช่องที่เลือกหายไป แตะช่องใหม่แล้วพูดต่อ')}nMicUi(mid?'… '+mid:'กำลังฟัง… พูดได้เลย')};
+  nRec.onerror=e=>{nListen=false;nMicUi(e.error==='not-allowed'||e.error==='service-not-allowed'?'เบราว์เซอร์ไม่อนุญาตไมค์ — กดอนุญาตไมโครโฟนที่แถบที่อยู่ด้านบน':e.error==='no-speech'?'ไม่ได้ยินเสียง ลองกดพูดใหม่':'ฟังไม่สำเร็จ ('+e.error+')')};
+  nRec.onend=()=>{nListen=false;nMicUi(null);const h=document.getElementById('nmich');if(h&&/กำลังฟัง|^…/.test(h.textContent))h.textContent='แตะช่องที่จะกรอกก่อน แล้วกดพูด'};
+  try{nRec.start();nListen=true;nMicUi('กำลังฟัง… พูดได้เลย')}catch(e){nMicUi('เริ่มฟังไม่ได้ ลองใหม่')}}
 document.getElementById('whob').addEventListener('click',e=>{if(e.target.id==='logout'){log('ออกจากระบบ',ME(),'');if(CLOUD){cFlush().finally(()=>{cLogout();setMe('');S.ro=null;location.hash='';render()});return}setMe('');S.ro=null;location.hash='';render()}});
 render();
 setInterval(()=>document.querySelectorAll('[data-since]').forEach(el=>{const ts=+el.dataset.since;el.textContent='รอ '+waitTxt(ts);el.className='wt '+waitCls(ts)}),30000);
