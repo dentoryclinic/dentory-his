@@ -367,6 +367,7 @@ span.rlc{cursor:default;width:96px}
 .otot{font-family:Kanit,sans-serif;font-size:22px;color:#5b2d73}
 .bdb{margin-top:12px;padding:10px 12px;border:1px solid #e3dcf3;border-radius:12px}.bdt{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}.bdt input{width:20px;height:20px}
 .lnst{display:inline-block;padding:2px 8px;border-radius:999px;background:#eee;font-size:13px;white-space:nowrap}.lnst.ok{background:#e7f6ec;color:#1f7a3d}.lnst.warn{background:#fff4dc;color:#8a5a00}.lnst.bad{background:#fde8e8;color:#b42318}.lnh{margin:10px 0 0;padding:8px 12px;border-radius:10px;background:#e9f6ff;color:#0b4f7a}button.lnk{all:unset;cursor:pointer;color:var(--p);font-weight:600;text-decoration:underline}
+#offbar{display:none;position:fixed;left:0;right:0;top:0;z-index:9999;background:#b42318;color:#fff;font-weight:600;text-align:center;padding:10px 14px;font-size:15px;line-height:1.4}#offbar.on{display:block}
 .chn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;padding:6px 10px;border-radius:10px;background:#EDE9F7}.chn.full{background:#fde8e8;color:#b42318;font-weight:600}.chn button{min-height:32px;padding:2px 10px;font-size:13px}
 .orc{margin-top:12px;border-color:#d9c3ea}.orgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
 @media(max-width:900px){.ohd{grid-template-columns:1fr}.ohd>div{border-right:0;border-bottom:1.5px solid #c9a3d9}.obody{grid-template-columns:1fr}}
@@ -521,10 +522,10 @@ const RL={doc:'ทันตแพทย์',staff:'เคาน์เตอร�
 const ALLOW={doc:['home','chart','appt','df'],staff:['home','queue','chart','appt','billing','lab','recall','chat'],admin:null};
 const ME=()=>{try{const u=localStorage.getItem('dentory-login')||'';return ROLE[u]?u:''}catch(e){return S.me||''}};
 const MYR=()=>ROLE[ME()]||'';
-const canSee=k=>{const r=MYR();return !!r&&(!ALLOW[r]||ALLOW[r].includes(k))};
+const canSee=k=>{const r=MYR();if(CLOUD&&k==='chat')return false;return !!r&&(!ALLOW[r]||ALLOW[r].includes(k))};
 const setMe=u=>{S.me=u;try{if(u){localStorage.setItem('dentory-login',u);localStorage.setItem('dentory-user',u)}else localStorage.removeItem('dentory-login')}catch(e){}};
 function vLogin(){const lg=document.querySelector('.side .logo'),h=new Date().getHours(),hi=h<12?'สวัสดีตอนเช้า':h<17?'สวัสดีตอนบ่าย':'สวัสดีตอนเย็น';return `<div class="login"><div class="lgtop"><b>${hi}</b><span>${thLong(ds(0))}</span></div><div class="card"><div class="lglogo">${lg?lg.innerHTML:''}</div><h2 style="margin:0 0 4px">เข้าสู่ระบบ Dentory HIS</h2><p class="mut" style="margin:0 0 16px">แต่ละคนเห็นเฉพาะหน้าที่เกี่ยวกับงานของตัวเอง</p>
- ${CLOUD?`<form id="clogin"><div class="f"><label class="l" for="cem">อีเมล</label><input id="cem" type="email" autocomplete="username" required></div><div class="f"><label class="l" for="cpw">รหัสผ่าน</label><input id="cpw" type="password" autocomplete="current-password" required></div><p id="lerr" class="mut" style="color:var(--red);margin:0 0 8px"></p><button class="pri" style="width:100%">เข้าสู่ระบบ</button></form><div class="mut" style="margin-top:14px;font-size:13px;line-height:1.7">ใช้อีเมลและรหัสผ่านที่ผู้ดูแลระบบสร้างให้ · ข้อมูลเก็บบนฐานข้อมูลกลางของคลินิก ทุกเครื่องเห็นตรงกัน</div>`:`<form id="login"><div class="f"><span class="l" id="lul">เลือกผู้ใช้</span><input type="hidden" id="lu" value="${esc(S.lu||'')}"><div class="lus" role="group" aria-labelledby="lul">${Object.keys(ROLE).map(u=>`<button type="button" class="lut ${S.lu===u?'on':''}" data-act="lusr" data-u="${esc(u)}" aria-pressed="${S.lu===u}"><span class="lua r-${ROLE[u]}">${esc(u.replace(/^หมอ/,'').replace(/^[เแโใไ]/,'').slice(0,1))}</span><b>${esc(u)}</b><small>${RL[ROLE[u]]}</small></button>`).join('')}</div></div>
+ ${CLOUD?`<form id="clogin"><div class="f"><label class="l" for="cem">อีเมล</label><input id="cem" type="email" autocomplete="username" required></div><div class="f"><label class="l" for="cpw">รหัสผ่าน</label><input id="cpw" type="password" autocomplete="current-password" required></div><p id="lerr" class="mut" style="color:var(--red);margin:0 0 8px">${esc(window.IDLEMSG||'')}</p><button class="pri" style="width:100%">เข้าสู่ระบบ</button></form><div class="mut" style="margin-top:14px;font-size:13px;line-height:1.7">ใช้อีเมลและรหัสผ่านที่ผู้ดูแลระบบสร้างให้ · ข้อมูลเก็บบนฐานข้อมูลกลางของคลินิก ทุกเครื่องเห็นตรงกัน</div>`:`<form id="login"><div class="f"><span class="l" id="lul">เลือกผู้ใช้</span><input type="hidden" id="lu" value="${esc(S.lu||'')}"><div class="lus" role="group" aria-labelledby="lul">${Object.keys(ROLE).map(u=>`<button type="button" class="lut ${S.lu===u?'on':''}" data-act="lusr" data-u="${esc(u)}" aria-pressed="${S.lu===u}"><span class="lua r-${ROLE[u]}">${esc(u.replace(/^หมอ/,'').replace(/^[เแโใไ]/,'').slice(0,1))}</span><b>${esc(u)}</b><small>${RL[ROLE[u]]}</small></button>`).join('')}</div></div>
  <div class="f"><label class="l" for="lp">รหัส PIN</label><input id="lp" type="password" inputmode="numeric" maxlength="6" required autocomplete="off"></div>
  <p id="lerr" class="mut" style="color:var(--red);margin:0 0 8px"></p><button class="pri" style="width:100%">เข้าสู่ระบบ</button></form>
  <div class="mut" style="margin-top:14px;font-size:13px;line-height:1.7">ต้นแบบ: รหัส PIN ทุกคนคือ 1234<br>ทันตแพทย์ → OPD + ตารางนัด + DF ของตัวเอง · เคาน์เตอร์ → คิว OPD นัด การเงิน Lab ตามคนไข้ แชท · ผู้ดูแลระบบ → ทุกหน้า<br>ตอนย้ายขึ้น Supabase จะเปลี่ยนเป็นอีเมล + รหัสผ่านจริง</div>`}</div><div class="lgfoot">คลินิกทันตกรรมเดนท์ทอรี · หน้าตลาดเทิดไท (ตาลคู่) นครราชสีมา<br>โทร 081-453-6424 · LINE @Dentory</div></div>`}
@@ -996,7 +997,7 @@ function vChart2(x,open){
         ${S.memoMan?`<div class="sub" style="margin:0 0 12px">${S.memos.map((m,k)=>`<div class="row" style="justify-content:space-between;padding:4px 0"><span>${esc(m.t)} <span class="mut">${OPDK.filter(f=>m[f]).map(f=>OPDB[f]).join(' ')}</span></span><button type="button" data-act="memodel" data-k="${k}" style="min-height:36px">ลบ</button></div>`).join('')}</div>`:''}
         <label class="l" for="note">โน้ตสั้นของหมอ (พิมพ์หรือกดพูด) — ให้ AI เรียบเรียงลงช่อง CC · E/O · I/O · Dx · N/V</label>
         <textarea id="note" rows="2" placeholder="เช่น ปวด 46 เวลาเคี้ยว 3 วัน เคาะเจ็บ xray ผุลึกถึงโพรงประสาท วางแผน RCT">${esc(S.ai.note[x.id]||'')}</textarea>
-        <div class="row" style="flex-wrap:wrap;margin:8px 0 14px">${DI?`<button type="button" id="mic" data-act="mic">${listening?'หยุดฟัง':'พูดโน้ต'}</button>`:''}${AI?`<button type="button" class="aib" data-act="soap" ${S.ai.busy['s'+x.id]?'disabled':''}>${S.ai.busy['s'+x.id]?'AI กำลังร่าง…':'AI ร่างบันทึก + หัตถการ'}</button>`:'<span class="mut">AI ใช้ได้เมื่อเปิดหน้านี้ใน Claude</span>'}</div>
+        <div class="row" style="flex-wrap:wrap;margin:8px 0 14px">${DI?`<button type="button" id="mic" data-act="mic">${listening?'หยุดฟัง':'พูดโน้ต'}</button>`:''}${AI?`<button type="button" class="aib" data-act="soap" ${S.ai.busy['s'+x.id]?'disabled':''}>${S.ai.busy['s'+x.id]?'AI กำลังร่าง…':'AI ร่างบันทึก + หัตถการ'}</button>`:(CLOUD?'':'<span class="mut">AI ใช้ได้เมื่อเปิดหน้านี้ใน Claude</span>')}</div>
         ${(S.ai.sug[x.id]||[]).length?`<div style="margin-bottom:14px"><h3 style="margin:0 0 4px">หัตถการที่ AI เสนอ — หมอตรวจก่อนกดเพิ่ม</h3>${S.ai.sug[x.id].map((g,k)=>`<div class="sug"><div>${esc(pr(g.c).n)}${g.teeth.length?` <span class="tag">#${g.teeth.join(' #')}</span>`:''}<br><span class="mut">${esc(g.why)}</span></div><button data-act="sug" data-k="${k}">เพิ่ม</button></div>`).join('')}</div>`:''}
         <div class="soap">
         ${OPDF.map(([k,b,l])=>(k==='P'?`<div class="txc txin"><h3 id="sec-tx">บันทึกหัตถการ</h3>
@@ -1876,7 +1877,7 @@ const SB={url:'https://vnuwnewjwsjxkxwarwnt.supabase.co',key:'sb_publishable_rev
 const C_REC={pts:'hn',v:'id',ap:'id',labs:'id',chats:'id',courses:'id',promos:'id'},C_MAP=['plans','xr','consents','dep'],C_LOG=['audit','ledger'],C_SET=['docinfo','sched','df','duty','memos','done','chR'];
 let SESS=null;try{SESS=JSON.parse(localStorage.getItem('dentory-sess')||'null')}catch(e){}
 let LAST={},SLAST={},SINCE='',CT=null,CBUSY=false,CSTAT='',CPEND=false;
-const cMsg=t=>{CSTAT=t;const el=document.getElementById('cst');if(el)el.textContent=t};
+const cMsg=t=>{CSTAT=t;const el=document.getElementById('cst');if(el)el.textContent=t;if(window.netBar)netBar()};
 const hsh=s=>{let h=5381,g=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h=Math.imul(h,33)^c;g=Math.imul(g,31)^c}return (h>>>0).toString(36)+(g>>>0).toString(36)};
 const logId=o=>hsh(JSON.stringify(o));
 const sessSave=()=>{try{SESS?localStorage.setItem('dentory-sess',JSON.stringify(SESS)):localStorage.removeItem('dentory-sess')}catch(e){}};
@@ -1921,7 +1922,7 @@ async function cFlush(){if(!SESS||!ME())return;if(CBUSY){CT=setTimeout(cFlush,50
 let CRP=false;const editing=()=>{const a=document.activeElement;return a&&app.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)};
 async function cPoll(){if(!CLOUD||!SESS||!ME()||CBUSY||CPEND||document.hidden)return;try{const n=await cPull(false);if(n){if(editing())CRP=true;else{const y=scrollY;render();scrollTo(0,y)}}}catch(e){console.warn(e)}}
 document.addEventListener('focusout',()=>{if(CRP)setTimeout(()=>{if(CRP&&!editing()){CRP=false;const y=scrollY;render();scrollTo(0,y)}},150)});
-async function cLogin(email,pw){const er=document.getElementById('lerr');er.textContent='กำลังเข้าสู่ระบบ…';
+async function cLogin(email,pw){window.IDLEMSG='';const er=document.getElementById('lerr');er.textContent='กำลังเข้าสู่ระบบ…';
   try{await sbAuth('password',{email:email.trim(),password:pw})}catch(e){er.textContent=/invalid/i.test(e.message)?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':'เข้าสู่ระบบไม่ได้: '+e.message;return}
   let st=[];try{st=await sbf('/rest/v1/staff?select=name,role,active&email=ilike.'+encodeURIComponent(email.trim()))}catch(e){}
   const me=(st||[]).find(z=>z.active);if(!me){er.textContent='บัญชีนี้ยังไม่อยู่ในรายชื่อพนักงาน ให้ผู้ดูแลระบบเพิ่มก่อน';cLogout(1);return}
@@ -1937,6 +1938,24 @@ function cLogout(quiet){const s=SESS;SESS=null;sessSave();if(s)fetch(SB.url+'/au
  ctr('nono',()=>mx(S.pts,x=>x.ono,/O-(\d+)/));ctr('cid',()=>Math.max(100,mx(S.courses,x=>x.id,/^(\d+)$/)));
  ctr('nid',()=>Math.max(mx(S.v,x=>x.id,/^(\d+)$/)+1,CLOUD?Date.now():0))}
 var CLOUD_READY=true;
+// ===== เฉพาะเว็บจริง: ชื่อแท็บ, ติดตั้งเป็นแอป, ออกจากระบบอัตโนมัติ, แจ้งออฟไลน์ =====
+if(CLOUD){
+  document.title='Dentory HIS';document.body.classList.add('cloud');
+  const hd=document.head,add=(t,a)=>{const e=document.createElement(t);Object.entries(a).forEach(([k,v])=>e.setAttribute(k,v));hd.appendChild(e)};
+  add('link',{rel:'manifest',href:'manifest.json'});add('link',{rel:'apple-touch-icon',href:'icon-180.png'});add('link',{rel:'icon',type:'image/png',href:'icon-192.png'});
+  add('meta',{name:'apple-mobile-web-app-capable',content:'yes'});add('meta',{name:'mobile-web-app-capable',content:'yes'});add('meta',{name:'apple-mobile-web-app-title',content:'Dentory HIS'});add('meta',{name:'theme-color',content:'#343B59'});
+  // ออกจากระบบเองเมื่อไม่มีคนแตะ 15 นาที
+  const IDLE=15*60000;let lastAct=Date.now();['pointerdown','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{passive:true}));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)idleCheck()});
+  function idleCheck(){if(!SESS||!ME()||Date.now()-lastAct<IDLE)return;const who=ME();log('ออกจากระบบอัตโนมัติ',who+' · ไม่มีการใช้งาน 15 นาที','');cFlush().finally(()=>{cLogout();setMe('');S.ro=null;window.IDLEMSG='ออกจากระบบอัตโนมัติ เพราะไม่มีการใช้งาน 15 นาที';location.hash='';render()})}
+  setInterval(idleCheck,30000);
+  // แถบแจ้งออฟไลน์ / ยังไม่ได้บันทึก
+  const bar=document.createElement('div');bar.id='offbar';bar.setAttribute('role','status');document.body.appendChild(bar);
+  window.netBar=()=>{const off=!navigator.onLine,fail=/^⚠/.test(CSTAT||'');const show=!!(SESS&&ME()&&(off||fail));bar.className=show?'on':'';bar.textContent=off?'ออฟไลน์ — ข้อมูลที่กรอกยังไม่ขึ้นคลาวด์ อย่าปิดหน้านี้ ต่อเน็ตแล้วระบบจะบันทึกเอง':'ยังบันทึกขึ้นคลาวด์ไม่ได้ กำลังลองใหม่… อย่าปิดหน้านี้'};
+  addEventListener('online',()=>{netBar();if(SESS&&ME())cPush()});addEventListener('offline',netBar);
+  setInterval(netBar,3000);
+  addEventListener('beforeunload',e=>{if(SESS&&ME()&&(CPEND||CBUSY||/^⚠/.test(CSTAT||'')||!navigator.onLine)){e.preventDefault();e.returnValue=''}});
+}
 if(CLOUD){try{const r=JSON.parse(localStorage.getItem('dentory-role')||'null');if(r)ROLE[r[0]]=r[1]}catch(e){}
   if(!SESS&&ME())setMe('');
   if(SESS&&ME()){cMsg('กำลังโหลด…');cPull(true).then(()=>{render();cMsg('☁ เชื่อมต่อแล้ว')}).catch(e=>{cMsg('⚠ ออฟไลน์ ใช้ข้อมูลในเครื่อง');console.warn(e)})}
