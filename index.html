@@ -82,7 +82,7 @@ nav{grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto}nav a{pa
   <div class="doc">หน้าตลาดเทิดไท ตาลคู่ นครราชสีมา<br>โทร 081-4536424 · LINE @dentory</div>
 </aside>
 <div class="mainw">
-<header class="bar"><button type="button" id="navbtn" class="navt" aria-label="เปิดเมนู"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1 id="ttl">ทะเบียน · คิว</h1><div class="row" style="flex-wrap:wrap"><span class="mut" id="today"></span><span class="who" id="whob" style="gap:8px"></span></div></header>
+<header class="bar"><button type="button" id="navbtn" class="navt" aria-label="เปิดเมนู"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button><h1 id="ttl">ทะเบียน · คิว</h1><div class="gs" id="gsw"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="gq" type="search" placeholder="ค้นหาคนไข้: ชื่อ เบอร์ HN" autocomplete="off" aria-label="ค้นหาคนไข้" aria-controls="gres" aria-expanded="false"><div id="gres" class="gres" role="listbox" hidden></div></div><div class="row" style="flex-wrap:wrap"><span class="mut" id="today"></span><span class="who" id="whob" style="gap:8px"></span></div></header>
 
 <style>
 .g2{display:grid;grid-template-columns:minmax(0,360px) minmax(0,1fr);gap:16px;align-items:start}
@@ -368,6 +368,7 @@ span.rlc{cursor:default;width:96px}
 .bdb{margin-top:12px;padding:10px 12px;border:1px solid #e3dcf3;border-radius:12px}.bdt{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}.bdt input{width:20px;height:20px}
 .lnst{display:inline-block;padding:2px 8px;border-radius:999px;background:#eee;font-size:13px;white-space:nowrap}.lnst.ok{background:#e7f6ec;color:#1f7a3d}.lnst.warn{background:#fff4dc;color:#8a5a00}.lnst.bad{background:#fde8e8;color:#b42318}.lnh{margin:10px 0 0;padding:8px 12px;border-radius:10px;background:#e9f6ff;color:#0b4f7a}button.lnk{all:unset;cursor:pointer;color:var(--p);font-weight:600;text-decoration:underline}
 #offbar{display:none;position:fixed;left:0;right:0;top:0;z-index:9999;background:#b42318;color:#fff;font-weight:600;text-align:center;padding:10px 14px;font-size:15px;line-height:1.4}#offbar.on{display:block}
+.gs{position:relative;flex:1 1 260px;max-width:460px;margin:0 8px}.gs[hidden]{display:none}.gs svg{position:absolute;left:12px;top:50%;width:18px;height:18px;transform:translateY(-50%);fill:none;stroke:var(--mut,#888);stroke-width:2;pointer-events:none}.gs input{width:100%;padding-left:38px;min-height:42px;border-radius:999px;font-size:16px}.gres{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;background:var(--card,#fff);border:1px solid #e3dcf3;border-radius:14px;box-shadow:0 12px 32px rgba(52,59,89,.16);padding:6px;max-height:60vh;overflow:auto}.gi{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:10px;background:none;cursor:pointer;min-height:44px}.gi.on,.gi:hover{background:#EDE9F7}.gi .tag{margin-top:4px}@media(max-width:700px){.gs{order:3;flex-basis:100%;max-width:none;margin:4px 0 0}}
 .chn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;padding:6px 10px;border-radius:10px;background:#EDE9F7}.chn.full{background:#fde8e8;color:#b42318;font-weight:600}.chn button{min-height:32px;padding:2px 10px;font-size:13px}
 .orc{margin-top:12px;border-color:#d9c3ea}.orgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
 @media(max-width:900px){.ohd{grid-template-columns:1fr}.ohd>div{border-right:0;border-bottom:1.5px solid #c9a3d9}.obody{grid-template-columns:1fr}}
@@ -1594,6 +1595,7 @@ function render(){
   document.getElementById('ttl').textContent={home:'หน้าหลัก',queue:'ทะเบียน · คิววันนี้',chart:'OPD · เวชระเบียน',appt:'ตารางนัด · เวรแพทย์',chat:'แชท LINE (ตัวอย่าง)',billing:'การเงิน',lab:'งาน Lab',recall:'ตามคนไข้กลับมา',report:'รายงานผู้บริหาร',df:'สรุป DF แพทย์'}[k];
   const tv=todayV(),bd=(id,n)=>{document.getElementById('bd-'+id).textContent=n?String(n):''};
   bd('queue',tv.filter(x=>x.st==='รอเรียก'||x.st==='ในห้อง').length);bd('billing',tv.filter(x=>x.st==='รอชำระ').length);bd('recall',recalls().filter(o=>!S.done[o.p.hn]).length);bd('chart',0);bd('report',0);bd('df',0);bd('home',0);bd('appt',S.ap.filter(z=>z.d===ds(0)&&!z.in).length);bd('chat',(S.chats||[]).filter(c=>c.unread).length);bd('lab',S.labs.filter(l=>l.st==='sent'&&l.due&&l.due<=ds(0)).length);document.getElementById('bd-pm').textContent=actP().length||'';renderPM();
+  if(window.gsVis)gsVis();
   app.innerHTML=(S.ai.err?`<div class="err">${esc(S.ai.err)}</div>`:'')+VIEWS[k]()+(S.apPop?apPopup():'')+(S.okPop?okModal():'');if(k==='billing')updBill();
   const ro=k==='chart'&&!!S.ro;app.classList.toggle('romode',ro);
   if(ro)app.querySelectorAll('input,select,textarea,button').forEach(el=>{if(el.closest('.rokeep')||['otab','cstyle','dent','xsel','xfull','xinv','roq','roexit','opdopen','orx','orgo','orpop','apdx','apmine','apgo','apop','osec','navt','opdback','csopen','orrel','opdprint','orcol'].includes(el.dataset.act)||el.id==='vs')return;el.disabled=true});
@@ -1938,6 +1940,28 @@ function cLogout(quiet){const s=SESS;SESS=null;sessSave();if(s)fetch(SB.url+'/au
  ctr('nono',()=>mx(S.pts,x=>x.ono,/O-(\d+)/));ctr('cid',()=>Math.max(100,mx(S.courses,x=>x.id,/^(\d+)$/)));
  ctr('nid',()=>Math.max(mx(S.v,x=>x.id,/^(\d+)$/)+1,CLOUD?Date.now():0))}
 var CLOUD_READY=true;
+// ===== ค้นหาคนไข้ด้านบนทุกหน้า =====
+{const gq=document.getElementById('gq'),gr=document.getElementById('gres'),gw=document.getElementById('gsw');let sel=0,hits=[];
+ const norm=t=>String(t||'').toLowerCase().replace(/\s+/g,'');
+ const find=q=>{const n=norm(q),d=q.replace(/\D/g,'');if(!n)return [];
+   return S.pts.map(p=>{let sc=0;const nm=norm(p.n),nk=norm(p.nick);
+     if(String(p.hn)===q.trim())sc=100;else if(nm.startsWith(n))sc=60;else if(nm.includes(n))sc=40;else if(nk&&nk.includes(n))sc=35;
+     if(d.length>=3){if(phN(p.ph).includes(d))sc=Math.max(sc,50);if(String(p.hn).includes(d))sc=Math.max(sc,55);if(String(p.cid||'').replace(/\D/g,'').startsWith(d)&&d.length>=4)sc=Math.max(sc,45)}
+     return [sc,p]}).filter(z=>z[0]>0).sort((a,b)=>b[0]-a[0]||(String(b[1].hn)>String(a[1].hn)?1:-1)).slice(0,8).map(z=>z[1])};
+ const close=()=>{gr.hidden=true;gq.setAttribute('aria-expanded','false')};
+ const show=()=>{const q=gq.value.trim();hits=find(q);sel=0;
+   if(!q){close();return}
+   gr.innerHTML=hits.length?hits.map((p,i)=>`<button type="button" role="option" class="gi${i===sel?' on':''}" data-hn="${esc(p.hn)}"><b>${esc(p.n)}${p.nick?` <span class="mut">(${esc(p.nick)})</span>`:''}</b><span class="mut">HN ${esc(p.hn)}${p.ph?' · '+esc(p.ph):''}${p.b?' · '+age(p.b)+' ปี':''}</span>${hasAl(p)?'<span class="tag al">แพ้ยา</span>':''}</button>`).join(''):`<div class="gi mut">ไม่พบ "${esc(q)}" · ลงทะเบียนใหม่ที่หน้า ทะเบียน · คิว</div>`;
+   gr.hidden=false;gq.setAttribute('aria-expanded','true')};
+ const pick=hn=>{gq.value='';close();gq.blur();openOPD(hn)};
+ gq.addEventListener('input',show);gq.addEventListener('focus',()=>{if(gq.value.trim())show()});
+ gq.addEventListener('keydown',e=>{if(e.key==='Escape'){gq.value='';close();gq.blur();return}
+   if(!hits.length)return;if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();sel=(sel+(e.key==='ArrowDown'?1:-1)+hits.length)%hits.length;[...gr.querySelectorAll('.gi')].forEach((x,i)=>x.classList.toggle('on',i===sel))}
+   else if(e.key==='Enter'){e.preventDefault();pick(hits[sel].hn)}});
+ gr.addEventListener('mousedown',e=>e.preventDefault());gr.addEventListener('click',e=>{const b=e.target.closest('[data-hn]');if(b)pick(b.dataset.hn)});
+ gq.addEventListener('blur',()=>setTimeout(close,120));
+ document.addEventListener('keydown',e=>{if(e.key==='/'&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName||'')&&!gw.hidden){e.preventDefault();gq.focus()}});
+ window.gsVis=()=>{gw.hidden=!(ME()&&canSee('chart'))};}
 // ===== เฉพาะเว็บจริง: ชื่อแท็บ, ติดตั้งเป็นแอป, ออกจากระบบอัตโนมัติ, แจ้งออฟไลน์ =====
 if(CLOUD){
   document.title='Dentory HIS';document.body.classList.add('cloud');
