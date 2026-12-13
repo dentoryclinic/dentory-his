@@ -366,6 +366,7 @@ span.rlc{cursor:default;width:96px}
 .oside textarea{border:1.5px dashed #c9a3d9!important;background:#fff!important}
 .otot{font-family:Kanit,sans-serif;font-size:22px;color:#5b2d73}
 .bdb{margin-top:12px;padding:10px 12px;border:1px solid #e3dcf3;border-radius:12px}.bdt{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer}.bdt input{width:20px;height:20px}
+.lnst{display:inline-block;padding:2px 8px;border-radius:999px;background:#eee;font-size:13px;white-space:nowrap}.lnst.ok{background:#e7f6ec;color:#1f7a3d}.lnst.warn{background:#fff4dc;color:#8a5a00}.lnst.bad{background:#fde8e8;color:#b42318}.lnh{margin:10px 0 0;padding:8px 12px;border-radius:10px;background:#e9f6ff;color:#0b4f7a}button.lnk{all:unset;cursor:pointer;color:var(--p);font-weight:600;text-decoration:underline}
 .chn{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;padding:6px 10px;border-radius:10px;background:#EDE9F7}.chn.full{background:#fde8e8;color:#b42318;font-weight:600}.chn button{min-height:32px;padding:2px 10px;font-size:13px}
 .orc{margin-top:12px;border-color:#d9c3ea}.orgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
 @media(max-width:900px){.ohd{grid-template-columns:1fr}.ohd>div{border-right:0;border-bottom:1.5px solid #c9a3d9}.obody{grid-template-columns:1fr}}
@@ -841,6 +842,20 @@ const CHMAX=100,toksOf=o=>{o=o||{};return (o.colU||o.colL)?[...String(o.colU||''
 function chainTotal(n){let c=0;S.v.forEach(y=>toksOf(y.or).forEach(t=>{const m=t.match(/^[cC](\d{1,3})$/);if(m&&+m[1]===n)c++}));return c}
 const chainUses=n=>chainTotal(n)-((S.chR||{})[n]||0);
 const CLINIC_TAX='1300100149869',fmtTax=t=>{const d=String(t).replace(/\D/g,'');return d.length===13?d.replace(/(\d)(\d{4})(\d{5})(\d{2})(\d)/,'$1-$2-$3-$4-$5'):t};
+const LNK=()=>S.lnk||(S.lnk={url:'',key:''}),LAPC={},MEMC={};
+function lnkPost(body){const c=LNK();if(!c.url)return Promise.resolve({ok:false,skip:1});return fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({key:c.key},body)),redirect:'follow'}).then(r=>r.json()).catch(e=>({ok:false,error:e instanceof TypeError?'ต่อระบบนัด LINE ไม่ได้ (ในหน้าต้นแบบของ Claude ใช้ไม่ได้)':e.message}))}
+const rerender=()=>{if(typeof editing==='function'&&editing())return;const y=scrollY;render();scrollTo(0,y)};
+function lineAps(d){if(!LNK().url)return null;const c=LAPC[d];if(!c||(c.st!=='load'&&Date.now()-c.t>60000)){LAPC[d]={st:'load',t:Date.now(),rows:c?c.rows:[]};lnkPost({act:'appts',from:d,to:d}).then(r=>{LAPC[d]={st:r.ok?'ok':'err',t:Date.now(),rows:r.rows||[],err:r.error};rerender()})}return LAPC[d]}
+const LNST={'ยืนยันแล้ว':'ok','โทรยืนยันแล้ว':'ok','ขอเลื่อน':'warn','ยกเลิก':'bad'};
+function lineApCard(d){const c=lineAps(d);if(!c)return '';const R=c.rows||[];
+  return `<div class="card" style="margin-top:16px"><div class="chd"><h2 style="margin:0">นัดในระบบ LINE / ชีตใบนัด</h2><span class="mut">${c.st==='load'&&!R.length?'กำลังโหลด…':c.st==='err'?esc(c.err||'โหลดไม่ได้'):R.length+' นัด · อ่านอย่างเดียว'}</span></div>
+  ${R.length?`<div class="scroll"><table class="stack"><thead><tr><th>เวลา</th><th>คนไข้</th><th>หมอ</th><th>รายการ</th><th>สถานะ</th><th>หมายเหตุ</th></tr></thead><tbody>${R.map(r=>{const p=r.ph?S.pts.find(z=>phN(z.ph).slice(-9)===r.ph.slice(-9)):null;return `<tr><td><b>${esc(r.tm)}</b></td><td>${p&&canSee('chart')?`<button class="lnk" data-act="opdopen" data-hn="${esc(p.hn)}">${esc(r.n)}</button>`:esc(r.n)}<br><small class="mut">${esc(r.hn&&r.hn!=='0'?r.hn:'')} ${esc(r.ph)}</small></td><td>${esc(r.doc)}</td><td>${esc([r.type,r.proc].filter(Boolean).join(' · '))}</td><td><span class="lnst ${LNST[r.st]||''}">${esc(r.st||'-')}</span></td><td>${esc(r.note)}</td></tr>`}).join('')}</tbody></table></div>`:''}
+  <p class="mut" style="margin:8px 0 0">ดึงจากระบบนัดเดิม (ชีตใบนัด + LINE @dentory) · แก้หรือลงนัดยังทำที่ระบบเดิม</p></div>`}
+function memTag(p){if(!LNK().url||phN(p.ph).length<9)return '';const k=phN(p.ph);let c=MEMC[k];
+  if(!c){c=MEMC[k]={st:'load'};lnkPost({act:'member',phone:k}).then(r=>{MEMC[k]=r.ok?{st:'ok',m:r.m}:{st:'err'};rerender()})}
+  if(c.st!=='ok'||!c.m)return '';return c.m.member?`<span class="tag" style="background:#e7f6ec;color:#1f7a3d">สมาชิก LINE ✓ · ${c.m.points.toLocaleString('th-TH')} แต้ม</span>`:'<span class="tag">ยังไม่เป็นสมาชิก LINE</span>'}
+function lineColorHint(x){const p=P(x.hn);if(!LNK().url||!p||phN(p.ph).length<9)return '';const c=lineAps(x.d);const r=(c&&c.rows||[]).find(z=>z.ph&&z.ph.slice(-9)===phN(p.ph).slice(-9)&&/สียาง/.test(z.note+z.log));
+  if(!r)return '';const m=(r.note+'\n'+r.log).match(/สียาง[^\n]*/g);return `<p class="lnh">💬 คนไข้เลือกทาง LINE: ${esc(m[m.length-1])}</p>`}
 const STK=()=>S.stk||(S.stk={url:'',key:'',log:[]});
 function stkPost(body){const c=STK();if(!c.url)return Promise.resolve({ok:false,skip:1});return fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({his:1,key:c.key,person:(typeof ME==='function'&&ME())||'HIS'},body)),redirect:'follow'}).then(r=>r.json()).catch(e=>({ok:false,error:e instanceof TypeError?'หน้านี้ส่งข้อมูลออกนอกไม่ได้ (ต้นแบบใน Claude ถูกกันไว้) · เปิดหลังบ้านจากเว็บคลินิกหรือไฟล์ในเครื่องแล้วลองใหม่':'ต่อไม่ได้ ('+e.message+')'}))}
 function stkSend(y){if(y.stkSent||!y.or)return;const {out}=stkUse(y),items=out.filter(i=>typeof i.q==='number').map(i=>({code:i.c,qty:i.q})),chains=[];toksOf(y.or).forEach(t=>{const m=String(t).match(/^[cC](\d{1,3})$/);if(m)chains.push(+m[1])});
@@ -904,7 +919,7 @@ function orcPick(x){const L=(x.or&&x.or.cols)||[];return `<div class="orcw"><spa
 function orthoNow(p,x){const o=x.or||{},fi=(k,l,ph)=>`<div><label class="l" for="orn-${k}">${l}</label>${k==='awu'||k==='awl'?awSel(x.id,k,o[k]||''):`<input id="orn-${k}" data-orv="${x.id}" data-k="${k}" value="${esc(o[k]||'')}" placeholder="${ph||''}">`}</div>`;
   return `<div class="card orc"><div class="chd"><h2 style="margin:0">บันทึกจัดฟันครั้งนี้ <span class="tag">${esc(p.ono||'จัดฟัน')}</span></h2><button type="button" data-act="orpop">เปิดแฟ้มจัดฟัน</button></div>
   <div class="orgrid">${fi('lb','Loose BR. (หลุด)','เช่น 15, 25')}${fi('awu','Archwire U','.016 NiTi')}${fi('awl','Archwire L','.016 NiTi')}${fi('el','Elastics','Class II 3/16')}${fi('colU','สียางบน (เบอร์)','โอริง 12 · เชน C12')}${fi('colL','สียางล่าง (เบอร์)','เช่น 25')}${fi('tr','Time req.','30 นาที')}${fi('note','Notes','')}</div>
-  ${bondBox(x)}<p id="stkprev" class="stkp" style="margin:10px 0 0;font-size:14px">${stkPrev(x)}</p><p class="mut" style="margin:8px 0 0">Next visit ใช้ช่อง N/V ในบันทึกการตรวจ · ทุกครั้งที่มาจะต่อเป็นแถวในแฟ้ม</p></div>`}
+  ${lineColorHint(x)}${bondBox(x)}<p id="stkprev" class="stkp" style="margin:10px 0 0;font-size:14px">${stkPrev(x)}</p><p class="mut" style="margin:8px 0 0">Next visit ใช้ช่อง N/V ในบันทึกการตรวจ · ทุกครั้งที่มาจะต่อเป็นแถวในแฟ้ม</p></div>`}
 function orPopup(p,x){return `<div class="ov" data-act="orx"><div class="md opm" role="dialog" aria-modal="true" aria-label="แฟ้มจัดฟัน"><div class="pkh"><h2 style="margin:0">แฟ้มจัดฟัน · ${esc(p.n)}</h2><div class="row" style="gap:8px"><button type="button" data-act="orgo">แก้ไขในแฟ้ม</button><button type="button" data-act="orx" aria-label="ปิด" style="min-height:40px;width:40px;padding:0">✕</button></div></div><div class="pkb">${orthoFolder(p,x,0)}</div></div></div>`}
 
 function pickList(q){q=String(q||'').trim().toLowerCase();const L=PR.filter(p=>!q||(p.n+' '+p.c+' '+p.g).toLowerCase().includes(q));const G=[...new Set(L.map(p=>p.g))];
@@ -948,7 +963,7 @@ function vChart2(x,open){
   return `<div class="row" style="flex-wrap:wrap;margin-bottom:12px"><label for="vs" class="mut">คนไข้</label><select id="vs" style="max-width:460px">${S.ro?`<option selected>ดูประวัติ · ${esc(P(x.hn).n)}</option>`:''}${open.map(y=>`<option value="${y.id}" ${y.id===x.id?'selected':''}>${esc(y.tm)} · ${esc(P(y.hn).n)} (${y.st})</option>`).join('')}</select></div>
   ${p.al?`<div class="alert">⚠ แพ้ ${esc(p.al)} — ตรวจสอบก่อนให้ยาหรือยาชา</div>`:''}
   <div class="card">
-    <div class="pt">${av(p,1)}<h2 style="margin:0;font-size:22px">${esc(p.n)}</h2>${alTag(p)}<span class="mut">HN ${esc(p.hn)} · ${a===''?'ไม่ระบุอายุ':'อายุ '+a+' ปี'} · ${esc(p.ph)} · ${esc(x.doc)}${x.room?` · ห้อง ${x.room}`:''}</span>${p.o?`<span class="tag">คนไข้จัดฟัน${p.ono?' '+esc(p.ono):''}</span>`:''}${p.rights&&p.rights!=='เงินสด'?`<span class="tag" style="background:var(--blul);color:var(--blu)">${esc(p.rights)}</span>`:''}${p.ref?`<span class="tag">แนะนำโดย ${esc(P(p.ref).n||p.ref)}</span>`:''}${p.inc?'<span class="tag al">ข้อมูลทะเบียนยังไม่ครบ</span>':''}</div>
+    <div class="pt">${av(p,1)}<h2 style="margin:0;font-size:22px">${esc(p.n)}</h2>${alTag(p)}<span class="mut">HN ${esc(p.hn)} · ${a===''?'ไม่ระบุอายุ':'อายุ '+a+' ปี'} · ${esc(p.ph)} · ${esc(x.doc)}${x.room?` · ห้อง ${x.room}`:''}</span>${p.o?`<span class="tag">คนไข้จัดฟัน${p.ono?' '+esc(p.ono):''}</span>`:''}${p.rights&&p.rights!=='เงินสด'?`<span class="tag" style="background:var(--blul);color:var(--blu)">${esc(p.rights)}</span>`:''}${p.ref?`<span class="tag">แนะนำโดย ${esc(P(p.ref).n||p.ref)}</span>`:''}${p.inc?'<span class="tag al">ข้อมูลทะเบียนยังไม่ครบ</span>':''}${memTag(p)}</div>
     <h3 class="sect">คัดกรองครั้งนี้</h3>
     <div class="opd opd1">
       ${vi('cc','อาการสำคัญ (CC)','เช่น ปวดฟันล่างขวา','w2')}${vi('bp','ความดัน (BP)','120/80')}${vi('hr','ชีพจร','ครั้ง/นาที')}
@@ -1086,7 +1101,7 @@ function vAppt(){
   ${form}
   <div class="card"><div class="chd"><h2 style="margin:0">${WDN[w]}ที่ ${thLong(d)}</h2><span class="mut">${list.length} นัด · แตะช่องว่างเพื่อลงนัด</span></div>
   ${dus.length?`<div class="scroll"><div class="cal" style="grid-template-columns:56px repeat(${DOCS.length},minmax(150px,1fr))"><div></div>${DOCS.map(doc=>{const du=duty(doc,d);return `<div class="ch"><b>${doc}</b><span class="mut">${du?du[0]+'–'+du[1]:'ไม่มีเวร'}</span>${(S.duty||{})[doc]?'':''}</div>`}).join('')}
-    <div class="tcol" style="height:${(mx-mn)*PPM}px">${times.map(m=>`<span style="top:${(m-mn)*PPM}px">${m2t(m)}</span>`).join('')}</div>${DOCS.map(col).join('')}</div></div>`:'<p class="mut">วันนี้คลินิกปิด (ไม่มีแพทย์เข้าเวร)</p>'}</div>${sch}`;
+    <div class="tcol" style="height:${(mx-mn)*PPM}px">${times.map(m=>`<span style="top:${(m-mn)*PPM}px">${m2t(m)}</span>`).join('')}</div>${DOCS.map(col).join('')}</div></div>`:'<p class="mut">วันนี้คลินิกปิด (ไม่มีแพทย์เข้าเวร)</p>'}</div>${lineApCard(d)}${sch}`;
 }
 function nextApptCard(x,p){
   const up=S.ap.filter(a=>a.hn===p.hn&&a.d>ds(0)).sort((a,b)=>(a.d+a.tm)<(b.d+b.tm)?-1:1),N=S.na||{};
@@ -1420,6 +1435,10 @@ function vReport(){
     ${(()=>{const F={money:a=>/ชำระ|มัดจำ|คอร์ส|ราคา/.test(a.act),edit:a=>/แก้|ลบ|ราคา/.test(a.act)}[S.af]||(()=>true);const L=S.audit.filter(F).slice(0,60);
       return L.length?`<div class="scroll"><table class="stack"><thead><tr><th>เวลา</th><th>ผู้ใช้</th><th>การกระทำ</th><th>รายละเอียด</th><th>คนไข้</th></tr></thead><tbody>${L.map(a=>`<tr><td style="white-space:nowrap">${new Date(a.ts).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</td><td>${esc(a.who)}</td><td><b>${esc(a.act)}</b></td><td>${esc(a.detail)}</td><td>${a.hn?esc(P(a.hn).n||a.hn):''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">ยังไม่มีรายการ ระบบจะบันทึกเองเมื่อมีการรับเงิน แก้ราคา ลบรายการ แก้ประวัติแพ้ยา ออกเอกสาร ฯลฯ</p>'})()}
     <p class="mut" style="margin:8px 0 0">ในต้นแบบ ผู้ใช้เลือกเองที่มุมขวาบน · ระบบจริงจะใช้การล็อกอินแยกคน แก้หรือลบประวัตินี้ไม่ได้</p></div>
+  <div class="card"><h2>เชื่อมระบบนัด LINE (อ่านอย่างเดียว)</h2>
+   <p class="mut" style="margin:0 0 10px">ดูนัดจากชีตใบนัด + สถานะยืนยันทาง LINE ในหน้าตารางนัด · ป้ายสมาชิก/แต้มในหน้า OPD · สียางที่คนไข้เลือก · ไม่แก้อะไรในระบบนัดเดิม</p>
+   <div class="orgrid"><div><label class="l" for="lnkurl">ลิงก์เว็บแอป "Dentory เชื่อมนัด"</label><input id="lnkurl" value="${esc(LNK().url)}" placeholder="https://script.google.com/macros/s/…/exec"></div><div><label class="l" for="lnkkey">รหัส HIS_KEY</label><input id="lnkkey" value="${esc(LNK().key)}" autocomplete="off"></div></div>
+   <div class="row" style="gap:8px;margin-top:10px"><button type="button" data-act="lnktest">ทดสอบการเชื่อม</button><span id="lnkmsg" class="mut"></span></div></div>
   <div class="card"><h2>เชื่อมระบบสต็อก (Dentory คลังวัสดุ)</h2>
    <p class="mut" style="margin:0 0 10px">ตัดสต็อกจัดฟันอัตโนมัติเมื่อชำระเงิน · แจ้ง LINE เมื่อของถึงจุดสั่งซื้อ และเมื่อเชนครบ 100 ครั้ง</p>
    <div class="orgrid"><div><label class="l" for="stkurl">ลิงก์เว็บแอปสต็อก</label><input id="stkurl" value="${esc(STK().url)}" placeholder="https://script.google.com/macros/s/…/exec"></div><div><label class="l" for="stkkey">รหัส HIS_KEY</label><input id="stkkey" value="${esc(STK().key)}" autocomplete="off"></div></div>
@@ -1654,6 +1673,7 @@ app.addEventListener('click',e=>{
   else if(a==='orcol'){const y=V(+b.dataset.id);if(y){y.or=y.or||{};const L=y.or.cols=y.or.cols||[],k=b.dataset.k,i=L.indexOf(k);if(i>=0)L.splice(i,1);else L.push(k);save();const sy=scrollY;render();scrollTo(0,sy)}}
   else if(a==='orrel'){const x0=V(S.sel)||{},p0=P(S.ro||x0.hn);if(p0){const A=oaOf(p0),k=b.dataset.k;A[k]=A[k]===b.dataset.v?'':b.dataset.v;log('แก้ความสัมพันธ์ฟันจัดฟัน',k+' '+(A[k]||'-'),p0.hn);const y=scrollY;render();scrollTo(0,y)}}
   else if(a==='orpop'){S.orPop=1;render()}
+  else if(a==='lnktest'){const m=document.getElementById('lnkmsg');if(!LNK().url){m.textContent='ใส่ลิงก์ก่อนค่ะ';return}m.textContent='กำลังทดสอบ…';lnkPost({act:'ping'}).then(r=>{m.textContent=r.ok?'เชื่อมได้แล้ว ✓ '+(r.name||''):'เชื่อมไม่ได้: '+(r.error||'ตรวจลิงก์และรหัส')})}
   else if(a==='stktest'){const m=document.getElementById('stkmsg');if(!STK().url){m.textContent='ใส่ลิงก์ก่อนค่ะ';return}m.textContent='กำลังทดสอบ…';stkPost({act:'ping'}).then(r=>{m.textContent=r.ok?'เชื่อมได้แล้ว ✓ '+(r.name||''):'เชื่อมไม่ได้: '+(r.error||'ตรวจลิงก์และรหัส')})}
   else if(a==='chnew'){const n=+b.dataset.n;S.chR=S.chR||{};S.chR[n]=chainTotal(n)-1;save();stkPost({act:'chainNew',n});const y=V(S.sel),sp=document.getElementById('stkprev');if(sp&&y)sp.innerHTML=stkPrev(y)}
   else if(a==='orx'){if(e.target.closest('.md')&&!b.closest('.pkh'))return;S.orPop=0;render()}
@@ -1758,6 +1778,8 @@ app.addEventListener('input',e=>{if(e.target.id==='tpr'){S.f.p=e.target.value;co
   else if(t.dataset.xf){S[t.dataset.xf]=+t.value;const im=document.getElementById('xvimg');if(im)im.style.filter=`brightness(${S.xb||100}%) contrast(${S.xc||100}%) ${S.xi?'invert(1)':''}`;save()}
   else if(t.id==='chin'){S.chd=t.value}
   else if(t.id==='stkurl'){STK().url=t.value.trim();save()}
+  else if(t.id==='lnkurl'){LNK().url=t.value.trim();Object.keys(LAPC).forEach(k=>delete LAPC[k]);Object.keys(MEMC).forEach(k=>delete MEMC[k]);save()}
+  else if(t.id==='lnkkey'){LNK().key=t.value.trim();Object.keys(LAPC).forEach(k=>delete LAPC[k]);Object.keys(MEMC).forEach(k=>delete MEMC[k]);save()}
   else if(t.id==='stkkey'){STK().key=t.value.trim();save()}
   else if(t.id==='tpr'){S.f.p=t.value;document.getElementById('tx').dataset.ok='';save()}
   else if(t.id==='note'){S.ai.note[S.sel]=t.value;save()}
