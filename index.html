@@ -849,6 +849,22 @@ const CHMAX=100,toksOf=o=>{o=o||{};return (o.colU||o.colL)?[...String(o.colU||''
 function chainTotal(n){let c=0;S.v.forEach(y=>toksOf(y.or).forEach(t=>{const m=t.match(/^[cC](\d{1,3})$/);if(m&&+m[1]===n)c++}));return c}
 const chainUses=n=>chainTotal(n)-((S.chR||{})[n]||0);
 const CLINIC_TAX='1300100149869',fmtTax=t=>{const d=String(t).replace(/\D/g,'');return d.length===13?d.replace(/(\d)(\d{4})(\d{5})(\d{2})(\d)/,'$1-$2-$3-$4-$5'):t};
+async function saveFile(blob,name){if(DLS){await DLS.save({filename:name,data:blob});return}const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(u);a.remove()},4000)}
+async function backupNow(){const m=document.getElementById('bkmsg'),say=t=>{if(m)m.textContent=t};say('กำลังรวบรวมข้อมูล…');
+  try{let data,n;
+    if(CLOUD&&SESS){const rows=[];let off=0;for(;;){const part=await sbf('/rest/v1/records?select=col,id,data,deleted,updated_at,updated_by&order=col.asc,id.asc&limit=1000&offset='+off);rows.push(...part);if(part.length<1000)break;off+=1000}
+      const sets=await sbf('/rest/v1/settings?select=key,data,updated_at,updated_by');let staff=[];try{staff=await sbf('/rest/v1/staff?select=email,name,role,active')}catch(e){}
+      data={app:'Dentory HIS',kind:'cloud',version:1,at:new Date().toISOString(),by:ME(),records:rows,settings:sets,staff};n=rows.filter(r=>!r.deleted).length}
+    else{data={app:'Dentory HIS',kind:'local',version:1,at:new Date().toISOString(),by:ME(),state:S};n=(S.pts||[]).length+(S.v||[]).length}
+    const name='dentory-backup-'+ds(0)+'-'+now().replace(':','')+'.json';
+    await saveFile(new Blob([JSON.stringify(data)],{type:'application/json'}),name);
+    S.lastBk={at:Date.now(),by:ME(),n,pts:(S.pts||[]).length};log('สำรองข้อมูล',name+' · '+n+' รายการ','');save();say('ดาวน์โหลดแล้ว ✓ '+name+' — ย้ายไฟล์ไปเก็บใน Google Drive ของคลินิก');const y=scrollY;render();scrollTo(0,y)}
+  catch(e){say('สำรองไม่สำเร็จ: '+e.message)}}
+function bkCard(){const b=S.lastBk,days=b?Math.floor((Date.now()-b.at)/864e5):null,old=!b||days>=7;
+  return `<div class="card"><h2>สำรองข้อมูล</h2>
+   <p class="${old?'':'mut'}" style="margin:0 0 10px;${old?'color:#b42318;font-weight:600':''}">${b?`สำรองล่าสุด ${thd(ds(-days))} ${new Date(b.at).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})} โดย ${esc(b.by||'-')} · ${days===0?'วันนี้':days+' วันที่แล้ว'}${old?' — ควรสำรองใหม่':''}`:'ยังไม่เคยสำรองข้อมูล — ควรสำรองอย่างน้อยสัปดาห์ละครั้ง'}</p>
+   <div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="pri" data-act="backup">ดาวน์โหลดไฟล์สำรองทั้งหมด</button><span id="bkmsg" class="mut"></span></div>
+   <p class="mut" style="margin:10px 0 0;font-size:13px">ได้ไฟล์ .json มีคนไข้ OPD นัด การเงิน และค่าตั้งทั้งหมด · เก็บไว้ในโฟลเดอร์ Google Drive ของคลินิก (บัญชี dentoryclinic) · ไฟล์มีข้อมูลคนไข้ อย่าส่งต่อทาง LINE หรืออีเมล</p></div>`}
 const LNK=()=>S.lnk||(S.lnk={url:'',key:''}),LAPC={},MEMC={};
 function lnkPost(body){const c=LNK();if(!c.url)return Promise.resolve({ok:false,skip:1});return fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(Object.assign({key:c.key},body)),redirect:'follow'}).then(r=>r.json()).catch(e=>({ok:false,error:e instanceof TypeError?'ต่อระบบนัด LINE ไม่ได้ (ในหน้าต้นแบบของ Claude ใช้ไม่ได้)':e.message}))}
 const rerender=()=>{if(typeof editing==='function'&&editing())return;const y=scrollY;render();scrollTo(0,y)};
@@ -1445,6 +1461,7 @@ function vReport(){
     ${(()=>{const F={money:a=>/ชำระ|มัดจำ|คอร์ส|ราคา/.test(a.act),edit:a=>/แก้|ลบ|ราคา/.test(a.act)}[S.af]||(()=>true);const L=S.audit.filter(F).slice(0,60);
       return L.length?`<div class="scroll"><table class="stack"><thead><tr><th>เวลา</th><th>ผู้ใช้</th><th>การกระทำ</th><th>รายละเอียด</th><th>คนไข้</th></tr></thead><tbody>${L.map(a=>`<tr><td style="white-space:nowrap">${new Date(a.ts).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</td><td>${esc(a.who)}</td><td><b>${esc(a.act)}</b></td><td>${esc(a.detail)}</td><td>${a.hn?esc(P(a.hn).n||a.hn):''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">ยังไม่มีรายการ ระบบจะบันทึกเองเมื่อมีการรับเงิน แก้ราคา ลบรายการ แก้ประวัติแพ้ยา ออกเอกสาร ฯลฯ</p>'})()}
     <p class="mut" style="margin:8px 0 0">ในต้นแบบ ผู้ใช้เลือกเองที่มุมขวาบน · ระบบจริงจะใช้การล็อกอินแยกคน แก้หรือลบประวัตินี้ไม่ได้</p></div>
+  ${bkCard()}
   <div class="card"><h2>เชื่อมระบบนัด LINE (อ่านอย่างเดียว)</h2>
    <p class="mut" style="margin:0 0 10px">ดูนัดจากชีตใบนัด + สถานะยืนยันทาง LINE ในหน้าตารางนัด · ป้ายสมาชิก/แต้มในหน้า OPD · สียางที่คนไข้เลือก · ไม่แก้อะไรในระบบนัดเดิม</p>
    <div class="orgrid"><div><label class="l" for="lnkurl">ลิงก์เว็บแอป "Dentory เชื่อมนัด"</label><input id="lnkurl" value="${esc(LNK().url)}" placeholder="https://script.google.com/macros/s/…/exec"></div><div><label class="l" for="lnkkey">รหัส HIS_KEY</label><input id="lnkkey" value="${esc(LNK().key)}" autocomplete="off"></div></div>
@@ -1684,6 +1701,7 @@ app.addEventListener('click',e=>{
   else if(a==='orcol'){const y=V(+b.dataset.id);if(y){y.or=y.or||{};const L=y.or.cols=y.or.cols||[],k=b.dataset.k,i=L.indexOf(k);if(i>=0)L.splice(i,1);else L.push(k);save();const sy=scrollY;render();scrollTo(0,sy)}}
   else if(a==='orrel'){const x0=V(S.sel)||{},p0=P(S.ro||x0.hn);if(p0){const A=oaOf(p0),k=b.dataset.k;A[k]=A[k]===b.dataset.v?'':b.dataset.v;log('แก้ความสัมพันธ์ฟันจัดฟัน',k+' '+(A[k]||'-'),p0.hn);const y=scrollY;render();scrollTo(0,y)}}
   else if(a==='orpop'){S.orPop=1;render()}
+  else if(a==='backup'){backupNow()}
   else if(a==='lnktest'){const m=document.getElementById('lnkmsg');if(!LNK().url){m.textContent='ใส่ลิงก์ก่อนค่ะ';return}m.textContent='กำลังทดสอบ…';lnkPost({act:'ping'}).then(r=>{m.textContent=r.ok?'เชื่อมได้แล้ว ✓ '+(r.name||''):'เชื่อมไม่ได้: '+(r.error||'ตรวจลิงก์และรหัส')})}
   else if(a==='stktest'){const m=document.getElementById('stkmsg');if(!STK().url){m.textContent='ใส่ลิงก์ก่อนค่ะ';return}m.textContent='กำลังทดสอบ…';stkPost({act:'ping'}).then(r=>{m.textContent=r.ok?'เชื่อมได้แล้ว ✓ '+(r.name||''):'เชื่อมไม่ได้: '+(r.error||'ตรวจลิงก์และรหัส')})}
   else if(a==='chnew'){const n=+b.dataset.n;S.chR=S.chR||{};S.chR[n]=chainTotal(n)-1;save();stkPost({act:'chainNew',n});const y=V(S.sel),sp=document.getElementById('stkprev');if(sp&&y)sp.innerHTML=stkPrev(y)}
@@ -1880,7 +1898,7 @@ function migrate2(){
 migrate2();migOPD();migOR();migRel();migCol();migCol2();
 // ===== Supabase (ฐานข้อมูลกลาง) =====
 const SB={url:'https://vnuwnewjwsjxkxwarwnt.supabase.co',key:'sb_publishable_revi-rPM5aefNMRapqmbrw_EyqQFCul'};
-const C_REC={pts:'hn',v:'id',ap:'id',labs:'id',chats:'id',courses:'id',promos:'id'},C_MAP=['plans','xr','consents','dep'],C_LOG=['audit','ledger'],C_SET=['docinfo','sched','df','duty','memos','done','chR'];
+const C_REC={pts:'hn',v:'id',ap:'id',labs:'id',chats:'id',courses:'id',promos:'id'},C_MAP=['plans','xr','consents','dep'],C_LOG=['audit','ledger'],C_SET=['docinfo','sched','df','duty','memos','done','chR','lastBk'];
 let SESS=null;try{SESS=JSON.parse(localStorage.getItem('dentory-sess')||'null')}catch(e){}
 let LAST={},SLAST={},SINCE='',CT=null,CBUSY=false,CSTAT='',CPEND=false;
 const cMsg=t=>{CSTAT=t;const el=document.getElementById('cst');if(el)el.textContent=t;if(window.netBar)netBar()};
