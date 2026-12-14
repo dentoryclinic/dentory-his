@@ -2117,20 +2117,23 @@ if(CLOUD){try{const r=JSON.parse(localStorage.getItem('dentory-role')||'null');i
   setInterval(cPoll,8000);window.addEventListener('beforeunload',()=>{if(CPEND)cFlush()})}
 
 // ===== พูดแทนพิมพ์ (Web Speech ของเบราว์เซอร์) =====
-var NSR=window.SpeechRecognition||window.webkitSpeechRecognition,nListen=false,nRec=null,nField='';
+var NSR=window.SpeechRecognition||window.webkitSpeechRecognition,nListen=false,nRec=null,nField='',nMid='',nGot=false,nT=0;
+const nMark=on=>{const el=nField&&document.getElementById(nField);if(el)el.style.outline=on?'3px solid #b42318':''};
 document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.id&&t.id!=='gq'&&app.contains(t)&&(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&/^(text|search)?$/.test(t.getAttribute('type')||''))))nField=t.id},true);
 function nMicUi(msg){const b=document.getElementById('nmic'),h=document.getElementById('nmich');if(b){b.textContent=nListen?'■ หยุดฟัง':'🎤 พูดแทนพิมพ์';b.classList.toggle('on',nListen)}if(h&&msg!=null)h.textContent=msg}
 function nInsert(text){const el=nField&&document.getElementById(nField);if(!el)return false;const v=el.value,st=el.selectionStart!=null&&document.activeElement===el?el.selectionStart:v.length,en=el.selectionEnd!=null&&document.activeElement===el?el.selectionEnd:v.length;
   const pre=v.slice(0,st),add=(pre&&!/\s$/.test(pre)?' ':'')+text.trim();el.value=pre+add+v.slice(en);try{el.setSelectionRange(st+add.length,st+add.length)}catch(e){}
   el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));return true}
-function nMic(){if(!NSR)return;if(nListen&&nRec){nRec.stop();return}
+function nStop(msg){const r=nRec;nRec=null;clearTimeout(nT);if(r){try{r.stop()}catch(e){}setTimeout(()=>{try{r.abort()}catch(e){}},800)}if(nMid.trim())nInsert(nMid);nMid='';nListen=false;nMark(false);nMicUi(msg||'หยุดฟังแล้ว')}
+function nMic(){if(!NSR)return;if(nListen||nRec){nStop();return}
   if(!nField||!document.getElementById(nField)){nMicUi('แตะช่องที่จะกรอกก่อน (เช่น E/O หรือ I/O) แล้วกดพูดอีกครั้ง');return}
-  nRec=new NSR();nRec.lang='th-TH';nRec.continuous=true;nRec.interimResults=true;
-  nRec.onresult=e=>{let fin='',mid='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else mid+=r[0].transcript}
-    if(fin){if(!nInsert(fin))nMicUi('ช่องที่เลือกหายไป แตะช่องใหม่แล้วพูดต่อ')}nMicUi(mid?'… '+mid:'กำลังฟัง… พูดได้เลย')};
-  nRec.onerror=e=>{nListen=false;nMicUi(e.error==='not-allowed'||e.error==='service-not-allowed'?'เบราว์เซอร์ไม่อนุญาตไมค์ — กดอนุญาตไมโครโฟนที่แถบที่อยู่ด้านบน':e.error==='no-speech'?'ไม่ได้ยินเสียง ลองกดพูดใหม่':'ฟังไม่สำเร็จ ('+e.error+')')};
-  nRec.onend=()=>{nListen=false;nMicUi(null);const h=document.getElementById('nmich');if(h&&/กำลังฟัง|^…/.test(h.textContent))h.textContent='แตะช่องที่จะกรอกก่อน แล้วกดพูด'};
-  try{nRec.start();nListen=true;nMicUi('กำลังฟัง… พูดได้เลย')}catch(e){nMicUi('เริ่มฟังไม่ได้ ลองใหม่')}}
+  const me=new NSR();nRec=me;nRec.lang='th-TH';nRec.continuous=true;nRec.interimResults=true;
+  nMid='';nGot=false;clearTimeout(nT);nT=setTimeout(()=>{if(nListen&&!nGot)nMicUi('ยังไม่ได้ยินข้อความ… ถ้าไม่ขึ้นเลย ให้แตะช่องแล้วใช้ปุ่มไมค์ 🎤 บนคีย์บอร์ดมือถือแทน')},7000);
+  nRec.onresult=e=>{if(nRec!==me)return;nGot=true;let fin='',mid='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else mid+=r[0].transcript}
+    if(fin){nMid='';if(!nInsert(fin))nMicUi('ช่องที่เลือกหายไป แตะช่องใหม่แล้วพูดต่อ')}else nMid=mid;nMicUi(mid?'… '+mid:'กำลังฟัง… พูดได้เลย (ข้อความลงช่องที่มีกรอบแดง)')};
+  nRec.onerror=e=>{if(nRec!==me)return;nRec=null;nListen=false;nMark(false);nMicUi(e.error==='not-allowed'||e.error==='service-not-allowed'?'เบราว์เซอร์ไม่อนุญาตไมค์ — กดอนุญาตไมโครโฟนที่แถบที่อยู่ด้านบน':e.error==='no-speech'?'ไม่ได้ยินเสียง ลองกดพูดใหม่':'ฟังไม่สำเร็จ ('+e.error+')')};
+  nRec.onend=()=>{if(nRec!==me)return;nRec=null;clearTimeout(nT);if(nMid.trim()){nInsert(nMid);nMid=''}nListen=false;nMark(false);nMicUi(null);const h=document.getElementById('nmich');if(h&&/กำลังฟัง|^…/.test(h.textContent))h.textContent='แตะช่องที่จะกรอกก่อน แล้วกดพูด'};
+  try{nRec.start();nListen=true;nMark(true);nMicUi('กำลังฟัง… พูดได้เลย (ข้อความลงช่องที่มีกรอบแดง)')}catch(e){nMicUi('เริ่มฟังไม่ได้ ลองใหม่')}}
 document.getElementById('whob').addEventListener('click',e=>{if(e.target.id==='logout'){log('ออกจากระบบ',ME(),'');if(CLOUD){cFlush().finally(()=>{cLogout();setMe('');S.ro=null;location.hash='';render()});return}setMe('');S.ro=null;location.hash='';render()}});
 render();
 setInterval(()=>document.querySelectorAll('[data-since]').forEach(el=>{const ts=+el.dataset.since;el.textContent='รอ '+waitTxt(ts);el.className='wt '+waitCls(ts)}),30000);
