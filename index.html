@@ -2007,10 +2007,14 @@ const hsh=s=>{let h=5381,g=52711;for(let i=0;i<s.length;i++){const c=s.charCodeA
 const logId=o=>hsh(JSON.stringify(o));
 const sessSave=()=>{try{SESS?localStorage.setItem('dentory-sess',JSON.stringify(SESS)):localStorage.removeItem('dentory-sess')}catch(e){}};
 async function sbAuth(grant,body){const r=await fetch(SB.url+'/auth/v1/token?grant_type='+grant,{method:'POST',headers:{apikey:SB.key,'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error_description||j.msg||j.message||('HTTP '+r.status));SESS={a:j.access_token,r:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,email:(j.user&&j.user.email)||(SESS&&SESS.email)||''};sessSave();return j}
-async function sbf(path,opt={},retry=1){if(SESS&&Date.now()>SESS.exp-60000){try{await sbAuth('refresh_token',{refresh_token:SESS.r})}catch(e){}}
+let REFP=null;window.SDEAD=false;
+// ต่ออายุการเข้าสู่ระบบทีละครั้ง (กันหลายคำขอใช้ refresh token ใบเดียวกันพร้อมกันจนถูกตัดสิทธิ์)
+function sbRefresh(){if(!REFP)REFP=sbAuth('refresh_token',{refresh_token:SESS.r}).then(j=>{window.SDEAD=false;return j},e=>{if(!(e instanceof TypeError))window.SDEAD=true;throw e}).finally(()=>{REFP=null});return REFP}
+async function sbf(path,opt={},retry=1){if(window.SDEAD)throw new Error('SESSION_EXPIRED');if(SESS&&Date.now()>SESS.exp-60000){try{await sbRefresh()}catch(e){if(window.SDEAD)throw new Error('SESSION_EXPIRED')}}
   const h=Object.assign({apikey:SB.key,Authorization:'Bearer '+(SESS?SESS.a:SB.key),'Content-Type':'application/json'},opt.headers||{});
   const r=await fetch(SB.url+path,Object.assign({},opt,{headers:h}));
-  if(r.status===401&&retry&&SESS){try{await sbAuth('refresh_token',{refresh_token:SESS.r});return sbf(path,opt,0)}catch(e){}}
+  if(r.status===401&&retry&&SESS){try{await sbRefresh();return sbf(path,opt,0)}catch(e){}}
+  if(r.status===401&&SESS&&!retry)window.SDEAD=true;
   if(!r.ok){const t=await r.text().catch(()=>'');throw new Error('HTTP '+r.status+' '+t.slice(0,160))}
   const t=await r.text();return t?JSON.parse(t):null}
 function cSnap(){const R={},T={};Object.entries(C_REC).forEach(([c,k])=>(S[c]||[]).forEach(o=>{if(o&&o[k]!=null&&o[k]!=='')R[c+'|'+o[k]]=o}));C_MAP.forEach(c=>Object.entries(S[c]||{}).forEach(([k,o])=>R[c+'|'+k]=o));C_LOG.forEach(c=>(S[c]||[]).forEach(o=>R[c+'|'+logId(o)]=o));C_SET.forEach(k=>{if(S[k]!==undefined)T[k]=S[k]});return {R,T}}
@@ -2042,10 +2046,10 @@ async function cFlush(){if(!SESS||!ME())return;if(CBUSY){CT=setTimeout(cFlush,50
     await post('settings',ss);
     Object.entries(sent).forEach(([k,j])=>{if(j===null)delete LAST[k];else LAST[k]=j});Object.assign(SLAST,ssent);
     cMsg('☁ บันทึกแล้ว '+now())}
-  catch(e){cMsg('⚠ ยังไม่ขึ้นคลาวด์ จะลองใหม่');console.warn(e);CT=setTimeout(cFlush,10000)}
+  catch(e){window.CERR=String(e&&e.message||e).slice(0,120);cMsg(window.SDEAD?'⚠ หมดเวลาเข้าสู่ระบบ':'⚠ ยังไม่ขึ้นคลาวด์ จะลองใหม่');console.warn(e);if(!window.SDEAD)CT=setTimeout(cFlush,10000)}
   finally{CBUSY=false}}
 let CRP=false;const editing=()=>{const a=document.activeElement;return a&&app.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)};
-async function cPoll(){if(!CLOUD||!SESS||!ME()||CBUSY||CPEND||document.hidden)return;try{const n=await cPull(false);if(n){if(editing())CRP=true;else{const y=scrollY;render();scrollTo(0,y)}}}catch(e){console.warn(e)}}
+async function cPoll(){if(!CLOUD||!SESS||!ME()||CBUSY||CPEND||document.hidden)return;try{const n=await cPull(false);if(n){if(editing())CRP=true;else{const y=scrollY;render();scrollTo(0,y)}}}catch(e){console.warn(e);if(window.SDEAD)cMsg('⚠ หมดเวลาเข้าสู่ระบบ')}}
 document.addEventListener('focusout',()=>{if(CRP)setTimeout(()=>{if(CRP&&!editing()){CRP=false;const y=scrollY;render();scrollTo(0,y)}},150)});
 async function cLogin(email,pw){window.IDLEMSG='';const er=document.getElementById('lerr');er.textContent='กำลังเข้าสู่ระบบ…';
   try{await sbAuth('password',{email:email.trim(),password:pw})}catch(e){er.textContent=/invalid/i.test(e.message)?'อีเมลหรือรหัสผ่านไม่ถูกต้อง':'เข้าสู่ระบบไม่ได้: '+e.message;return}
@@ -2098,7 +2102,11 @@ if(CLOUD){
   setInterval(idleCheck,30000);
   // แถบแจ้งออฟไลน์ / ยังไม่ได้บันทึก
   const bar=document.createElement('div');bar.id='offbar';bar.setAttribute('role','status');document.body.appendChild(bar);
-  window.netBar=()=>{const off=!navigator.onLine,fail=/^⚠/.test(CSTAT||'');const show=!!(SESS&&ME()&&(off||fail));bar.className=show?'on':'';bar.textContent=off?'ออฟไลน์ — ข้อมูลที่กรอกยังไม่ขึ้นคลาวด์ อย่าปิดหน้านี้ ต่อเน็ตแล้วระบบจะบันทึกเอง':'ยังบันทึกขึ้นคลาวด์ไม่ได้ กำลังลองใหม่… อย่าปิดหน้านี้'};
+  window.netBar=()=>{const off=!navigator.onLine,fail=/^⚠/.test(CSTAT||'');const show=!!(SESS&&ME()&&(off||fail));bar.className=show?'on':'';bar.style.cursor=window.SDEAD?'pointer':'';const msg=off?'ออฟไลน์ — ข้อมูลที่กรอกยังไม่ขึ้นคลาวด์ อย่าปิดหน้านี้ ต่อเน็ตแล้วระบบจะบันทึกเอง':window.SDEAD?'หมดเวลาเข้าสู่ระบบ ข้อมูลในเครื่องยังอยู่ — แตะตรงนี้เพื่อใส่รหัสผ่านอีกครั้ง':'ยังบันทึกขึ้นคลาวด์ไม่ได้ กำลังลองใหม่… อย่าปิดหน้านี้';if(bar.dataset.m!==msg+(window.CERR||'')){bar.dataset.m=msg+(window.CERR||'');bar.innerHTML=esc(msg)+(!off&&window.CERR&&!window.SDEAD?'<small style="display:block;font-weight:400;opacity:.85;font-size:12px">'+esc(window.CERR)+'</small>':'')}};
+  bar.addEventListener('click',()=>{if(!window.SDEAD||document.getElementById('reauth'))return;const w=document.createElement('div');w.id='reauth';w.className='ov';w.style.cssText='position:fixed;inset:0;z-index:10000;background:rgba(20,16,40,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+    w.innerHTML=`<form class="card" style="max-width:380px;width:100%;margin:0"><h2 style="margin-top:0">เข้าสู่ระบบอีกครั้ง</h2><p class="mut" style="margin:0 0 10px">${esc(SESS&&SESS.email||'')} · ข้อมูลที่กรอกไว้ยังอยู่ในเครื่อง ใส่รหัสผ่านแล้วระบบจะบันทึกขึ้นคลาวด์ต่อให้</p><input type="password" id="rapw" autocomplete="current-password" placeholder="รหัสผ่าน" style="width:100%"><p id="raer" class="mut" style="color:#b42318;min-height:1.2em;margin:6px 0"></p><div class="row" style="gap:8px;justify-content:flex-end"><button type="button" id="rano">ไว้ก่อน</button><button class="pri">เข้าสู่ระบบ</button></div></form>`;
+    document.body.appendChild(w);const f=w.querySelector('form'),er=w.querySelector('#raer');w.querySelector('#rapw').focus();w.querySelector('#rano').onclick=()=>w.remove();
+    f.onsubmit=async ev=>{ev.preventDefault();er.textContent='กำลังเข้าสู่ระบบ…';try{await sbAuth('password',{email:SESS.email,password:w.querySelector('#rapw').value});window.SDEAD=false;window.CERR='';w.remove();cMsg('กำลังบันทึก…');cFlush()}catch(e){er.textContent=/invalid/i.test(e.message)?'รหัสผ่านไม่ถูกต้อง':'ยังเข้าไม่ได้: '+e.message}}});
   addEventListener('online',()=>{netBar();if(SESS&&ME())cPush()});addEventListener('offline',netBar);
   setInterval(netBar,3000);
   addEventListener('beforeunload',e=>{if(SESS&&ME()&&(CPEND||CBUSY||/^⚠/.test(CSTAT||'')||!navigator.onLine)){e.preventDefault();e.returnValue=''}});
